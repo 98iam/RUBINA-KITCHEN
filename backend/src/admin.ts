@@ -1,0 +1,326 @@
+export const ADMIN_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RUBINA KITCHEN — Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Poppins', sans-serif; background: #F8FAF6; color: #191C1A; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl p-6 shadow-md border border-[#C5CFC3]">
+      <div class="mb-4">
+        <span class="text-xs font-semibold text-[#00652C] uppercase tracking-wider">RUBINA KITCHEN</span>
+        <h1 class="text-2xl font-bold mt-1">Admin Web Dashboard</h1>
+        <p class="text-sm text-[#3F493F]">Sign in with your kitchen account to manage orders, menu &amp; settings.</p>
+      </div>
+      <form id="loginForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Phone</label>
+          <input id="loginPhone" type="tel" value="+919876543210" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2.5 text-sm" required />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Password</label>
+          <input id="loginPassword" type="password" placeholder="Enter password" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2.5 text-sm" required />
+        </div>
+        <p id="loginErr" class="text-xs text-red-600 hidden"></p>
+        <button type="submit" class="w-full bg-[#00652C] text-white font-semibold py-3 rounded-xl hover:opacity-95">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="appView" class="hidden max-w-6xl mx-auto p-4 md:p-6 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-2xl p-4 border border-[#C5CFC3]">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-xl font-bold text-[#00652C]">RUBINA KITCHEN</h1>
+          <span id="openBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#D8F3E1] text-[#003916]">Open</span>
+        </div>
+        <p class="text-xs text-[#3F493F]">Ghar jaisa khana · Live Kitchen Admin</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="switchTab('orders')" id="tabBtnOrders" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#00652C] text-white">Orders</button>
+        <button onclick="switchTab('menu')" id="tabBtnMenu" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#F0F3EE]">Menu</button>
+        <button onclick="switchTab('settings')" id="tabBtnSettings" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#F0F3EE]">Settings</button>
+        <button onclick="logout()" class="px-3 py-2 rounded-xl text-sm font-semibold bg-[#FFDAD6] text-[#93000B]">Logout</button>
+      </div>
+    </header>
+
+    <!-- ORDERS -->
+    <section id="tabOrders" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Live Orders</h2>
+        <button onclick="loadOrders()" class="text-sm font-semibold text-[#00652C] underline">Refresh</button>
+      </div>
+      <div id="ordersList" class="grid md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- MENU -->
+    <section id="tabMenu" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-5 border border-[#C5CFC3]">
+        <h2 class="text-lg font-semibold mb-3">Add New Dish</h2>
+        <form id="addDishForm" class="grid md:grid-cols-2 gap-3">
+          <input id="dishName" placeholder="Dish name" class="rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" required />
+          <input id="dishPrice" type="number" placeholder="Price (₹)" class="rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" required />
+          <select id="dishCat" class="rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm"></select>
+          <select id="dishVeg" class="rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm">
+            <option value="1">Veg</option>
+            <option value="0">Non-Veg</option>
+          </select>
+          <input id="dishDesc" placeholder="Description" class="md:col-span-2 rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" />
+          <div class="md:col-span-2 flex flex-wrap items-center gap-3">
+            <input id="dishFile" type="file" accept="image/*" class="text-sm" />
+            <button type="submit" class="bg-[#00652C] text-white font-semibold px-5 py-2.5 rounded-xl text-sm">Add Dish</button>
+          </div>
+        </form>
+      </div>
+      <div id="menuList" class="grid md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tabSettings" class="hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl p-5 border border-[#C5CFC3] space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">Kitchen Status &amp; Rules</h2>
+          <button id="toggleOpenBtn" onclick="toggleOpen()" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#D8F3E1] text-[#003916]">Toggle Open/Closed</button>
+        </div>
+        <form id="settingsForm" class="space-y-3">
+          <div><label class="text-xs font-semibold">Open Hours</label><input id="setHours" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-xs font-semibold">Min Order (₹)</label><input id="setMin" type="number" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
+            <div><label class="text-xs font-semibold">Delivery Fee (₹)</label><input id="setFee" type="number" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-xs font-semibold">Free Delivery Above (₹)</label><input id="setFree" type="number" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
+            <div><label class="text-xs font-semibold">Radius (km)</label><input id="setRadius" type="number" step="0.5" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
+          </div>
+          <div><label class="text-xs font-semibold">Kitchen Phone</label><input id="setPhone" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
+          <button type="submit" class="w-full bg-[#00652C] text-white font-semibold py-2.5 rounded-xl text-sm">Save Settings</button>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-[#C5CFC3] space-y-3 h-fit">
+        <h2 class="text-lg font-semibold">Reset Customer Password</h2>
+        <p class="text-xs text-[#3F493F]">Help a customer reset their password without SMS OTP.</p>
+        <form id="resetPwdForm" class="space-y-3">
+          <input id="resetPhone" placeholder="Customer phone (+91...)" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" required />
+          <input id="resetPwd" placeholder="New password (min 6 chars)" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" required />
+          <button type="submit" class="w-full border border-[#00652C] text-[#00652C] font-semibold py-2.5 rounded-xl text-sm">Update Password</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const API = location.origin;
+    let token = localStorage.getItem('rk_admin_token') || '';
+    let settings = {};
+
+    async function api(path, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(API + path, { ...opts, headers });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    function showApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      loadAll();
+      connectWs();
+    }
+
+    if (token) showApp();
+
+    document.getElementById('loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('loginErr');
+      err.classList.add('hidden');
+      try {
+        const res = await api('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            phone: document.getElementById('loginPhone').value,
+            password: document.getElementById('loginPassword').value,
+          }),
+        });
+        if (res.user.role === 'customer') throw new Error('Kitchen or Driver account required');
+        token = res.token;
+        localStorage.setItem('rk_admin_token', token);
+        showApp();
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+      }
+    };
+
+    function logout() {
+      localStorage.removeItem('rk_admin_token');
+      location.reload();
+    }
+
+    function switchTab(name) {
+      ['orders', 'menu', 'settings'].forEach(t => {
+        document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== name);
+        const btn = document.getElementById('tabBtn' + t[0].toUpperCase() + t.slice(1));
+        btn.className = t === name
+          ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-[#00652C] text-white'
+          : 'px-4 py-2 rounded-xl text-sm font-semibold bg-[#F0F3EE]';
+      });
+    }
+
+    async function loadAll() {
+      await Promise.all([loadOrders(), loadMenu()]);
+    }
+
+    async function loadOrders() {
+      const { orders } = await api('/orders');
+      const el = document.getElementById('ordersList');
+      if (!orders.length) {
+        el.innerHTML = '<p class="text-sm text-[#3F493F]">No orders yet.</p>';
+        return;
+      }
+      el.innerHTML = orders.map(o => \`
+        <div class="bg-white rounded-2xl p-4 border border-[#C5CFC3] space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="mono font-bold">\${o.order_code} · ₹\${o.total_inr} COD</span>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#D8F3E1] text-[#003916]">\${o.status.replace(/_/g, ' ')}</span>
+          </div>
+          <div class="text-sm font-medium">\${o.customer_name} (\${o.customer_phone})</div>
+          <div class="text-xs text-[#3F493F]">\${o.address_snapshot}</div>
+          \${o.cooking_note ? \`<div class="text-xs text-[#00652C]">Note: \${o.cooking_note}</div>\` : ''}
+          <div class="border-t border-[#E8ECE6] pt-2 text-xs space-y-0.5">
+            \${o.items.map(i => \`<div>• \${i.quantity}× \${i.name_snapshot} (\${i.spice_level})</div>\`).join('')}
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            \${o.status === 'PENDING' ? \`<button onclick="setStatus('\${o.id}','ACCEPTED')" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Accept</button><button onclick="setStatus('\${o.id}','CANCELLED')" class="px-3 py-1.5 rounded-lg bg-[#FFDAD6] text-[#93000B] text-xs font-semibold">Reject</button>\` : ''}
+            \${o.status === 'ACCEPTED' ? \`<button onclick="setStatus('\${o.id}','PREPARING')" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Start Preparing</button>\` : ''}
+            \${o.status === 'PREPARING' ? \`<button onclick="setStatus('\${o.id}','OUT_FOR_DELIVERY')" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Out for Delivery</button>\` : ''}
+            \${o.status === 'OUT_FOR_DELIVERY' ? \`<button onclick="setStatus('\${o.id}','DELIVERED')" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Mark Delivered</button>\` : ''}
+          </div>
+        </div>
+      \`).join('');
+    }
+
+    async function setStatus(id, status) {
+      await api('/orders/' + id + '/status', { method: 'PATCH', body: JSON.stringify({ status }) });
+      loadOrders();
+    }
+
+    async function loadMenu() {
+      const data = await api('/menu');
+      settings = data.settings;
+      document.getElementById('openBadge').textContent = settings.is_open ? 'Open' : 'Closed';
+      document.getElementById('setHours').value = settings.open_hours_text;
+      document.getElementById('setMin').value = settings.min_order_inr;
+      document.getElementById('setFee').value = settings.delivery_fee_inr;
+      document.getElementById('setFree').value = settings.free_delivery_above_inr;
+      document.getElementById('setRadius').value = settings.delivery_radius_km;
+      document.getElementById('setPhone').value = settings.kitchen_phone;
+
+      document.getElementById('dishCat').innerHTML = data.categories.map(c => \`<option value="\${c.id}">\${c.name}</option>\`).join('');
+      document.getElementById('menuList').innerHTML = data.items.map(m => \`
+        <div class="bg-white rounded-2xl p-4 border border-[#C5CFC3] flex items-center gap-3">
+          <img src="\${m.image_url}" class="w-16 h-16 rounded-xl object-cover" />
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold text-sm truncate">\${m.name}</div>
+            <div class="text-xs text-[#00652C] font-semibold">₹\${m.price_inr}</div>
+            <div class="flex gap-2 mt-2">
+              <button onclick="toggleStock('\${m.id}', \${m.in_stock ? 0 : 1})" class="text-xs px-2.5 py-1 rounded-lg \${m.in_stock ? 'bg-[#D8F3E1] text-[#003916]' : 'bg-[#FFDAD6] text-[#93000B]'}">\${m.in_stock ? 'In Stock' : 'Out of Stock'}</button>
+              <button onclick="delDish('\${m.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-[#F0F3EE] text-[#93000B]">Delete</button>
+            </div>
+          </div>
+        </div>
+      \`).join('');
+    }
+
+    async function toggleStock(id, in_stock) {
+      await api('/menu/' + id, { method: 'PATCH', body: JSON.stringify({ in_stock }) });
+      loadMenu();
+    }
+
+    async function delDish(id) {
+      await api('/menu/' + id, { method: 'DELETE' });
+      loadMenu();
+    }
+
+    document.getElementById('addDishForm').onsubmit = async (e) => {
+      e.preventDefault();
+      let image_url = 'https://lh3.googleusercontent.com/aida/ALJJyrCSOlIIHZKNTmIUFULofJzvDddhw9tHYhbvW6smUGvlwkxIUAh09db95teHWqP7su4-QRUdASwS3EoMkdyXgJ10E0hF_88DPNeGJixbV45_Q4ubrTr_dKQ23FJrOGbwyFrCu5PVmRv8Sw_fJUdTzRPpHmRpSiF7mZ7yvjuAv25d-JOTvTqKmw-6Znj6VGKur_ytgX0IBlLJ3adAS-FtRYrwQnrPpA_AYp8IGnLTVIMiFWiKMSXfpUjMxvFAJDg';
+      const file = document.getElementById('dishFile').files[0];
+      if (file) {
+        const b64 = await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result.split(',')[1]);
+          r.readAsDataURL(file);
+        });
+        const media = await api('/media', { method: 'POST', body: JSON.stringify({ mime_type: file.type || 'image/jpeg', data_base64: b64 }) });
+        image_url = media.url;
+      }
+      await api('/menu', {
+        method: 'POST',
+        body: JSON.stringify({
+          category_id: document.getElementById('dishCat').value,
+          name: document.getElementById('dishName').value,
+          description: document.getElementById('dishDesc').value,
+          price_inr: Number(document.getElementById('dishPrice').value),
+          is_veg: Number(document.getElementById('dishVeg').value),
+          image_url,
+        }),
+      });
+      e.target.reset();
+      loadMenu();
+    };
+
+    async function toggleOpen() {
+      await api('/kitchen/settings', { method: 'PATCH', body: JSON.stringify({ is_open: settings.is_open ? 0 : 1 }) });
+      loadMenu();
+    }
+
+    document.getElementById('settingsForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/kitchen/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          open_hours_text: document.getElementById('setHours').value,
+          min_order_inr: Number(document.getElementById('setMin').value),
+          delivery_fee_inr: Number(document.getElementById('setFee').value),
+          free_delivery_above_inr: Number(document.getElementById('setFree').value),
+          delivery_radius_km: Number(document.getElementById('setRadius').value),
+          kitchen_phone: document.getElementById('setPhone').value,
+        }),
+      });
+      alert('Settings saved!');
+      loadMenu();
+    };
+
+    document.getElementById('resetPwdForm').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/kitchen/reset-customer-password', {
+        method: 'POST',
+        body: JSON.stringify({
+          phone: document.getElementById('resetPhone').value,
+          new_password: document.getElementById('resetPwd').value,
+        }),
+      });
+      alert('Customer password updated!');
+      e.target.reset();
+    };
+
+    function connectWs() {
+      try {
+        const ws = new WebSocket(API.replace('https://', 'wss://') + '/ws/kitchen');
+        ws.onmessage = () => loadOrders();
+        ws.onclose = () => setTimeout(connectWs, 4000);
+      } catch {}
+    }
+  </script>
+</body>
+</html>`;
