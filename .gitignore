@@ -1,0 +1,22 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+
+# Node / Bun / Cloudflare
+node_modules/
+.wrangler/
+.dev.vars
+dist/
+
+# Android / Gradle
+android/.gradle/
+android/**/build/
+android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+google-services.json
