@@ -38,6 +38,8 @@ data class CartEntry(
 
 data class CustomerUiState(
     val loading: Boolean = false,
+    val menuLoading: Boolean = true,
+    val menuError: String? = null,
     val error: String? = null,
     val settings: KitchenSettingsDto = KitchenSettingsDto(),
     val categories: List<CategoryDto> = emptyList(),
@@ -69,7 +71,7 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
     val api = RubinaApiClient(session)
 
     val user: StateFlow<UserDto?> = session.userFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val darkMode: StateFlow<Boolean> = session.darkModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val darkMode: StateFlow<Boolean?> = session.darkModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val seenOnboarding: StateFlow<Boolean> = session.seenOnboardingFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     private val _ui = MutableStateFlow(CustomerUiState())
@@ -99,8 +101,8 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
 
     fun clearError() = _ui.update { it.copy(error = null) }
 
-    fun toggleDarkMode() {
-        viewModelScope.launch { session.setDarkMode(!darkMode.value) }
+    fun toggleDarkMode(currentIsDark: Boolean) {
+        viewModelScope.launch { session.setDarkMode(!currentIsDark) }
     }
 
     fun markOnboardingSeen() {
@@ -152,17 +154,33 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
 
     fun refreshMenu() {
         viewModelScope.launch {
-            runCatching { api.getMenu() }
-                .onSuccess { res ->
+            _ui.update { it.copy(menuLoading = true, menuError = null) }
+            var lastErr: Throwable? = null
+            for (attempt in 1..3) {
+                val res = runCatching { api.getMenu() }
+                if (res.isSuccess) {
+                    val data = res.getOrThrow()
                     _ui.update {
                         it.copy(
-                            settings = res.settings,
-                            categories = res.categories,
-                            offers = res.offers,
-                            menuItems = res.items,
+                            menuLoading = false,
+                            menuError = null,
+                            settings = data.settings,
+                            categories = data.categories,
+                            offers = data.offers,
+                            menuItems = data.items,
                         )
                     }
+                    return@launch
                 }
+                lastErr = res.exceptionOrNull()
+                if (attempt < 3) kotlinx.coroutines.delay(1000L * attempt)
+            }
+            _ui.update {
+                it.copy(
+                    menuLoading = false,
+                    menuError = lastErr?.message ?: "Could not load menu. Please check your internet.",
+                )
+            }
         }
     }
 
@@ -268,7 +286,7 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun placeOrder(deliverySlot: String, onPlaced: (String) -> Unit) {
+    fun placeOrder(onPlaced: (String) -> Unit) {
         val state = _ui.value
         val addr = state.selectedAddress
         if (addr == null) {
@@ -282,7 +300,7 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
                 addressSnapshot = snapshot,
                 lat = addr.lat,
                 lng = addr.lng,
-                deliverySlot = deliverySlot,
+                deliverySlot = "Standard",
                 cookingNote = state.cookingNote,
                 items = state.cart.map {
                     CreateOrderItemReq(

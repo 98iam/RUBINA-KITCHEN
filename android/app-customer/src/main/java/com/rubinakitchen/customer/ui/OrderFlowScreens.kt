@@ -53,6 +53,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,6 +69,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
 import com.rubinakitchen.customer.CustomerUiState
 import com.rubinakitchen.design.BackHeader
 import com.rubinakitchen.design.MonoFont
@@ -368,11 +370,8 @@ fun CheckoutScreen(
     userPhone: String,
     onBack: () -> Unit,
     onChangeAddress: () -> Unit,
-    onPlaceOrder: (String) -> Unit,
+    onPlaceOrder: () -> Unit,
 ) {
-    val slots = listOf("ASAP (25–30 min)", "Lunch (1:00 PM)", "Dinner (8:00 PM)")
-    var selectedSlot by remember { mutableStateOf(slots.first()) }
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -380,7 +379,7 @@ fun CheckoutScreen(
                 Box(modifier = Modifier.padding(16.dp)) {
                     RubinaPrimaryButton(
                         text = if (ui.loading) "Placing Order..." else "Place Order · ₹${ui.cartTotal} (COD)",
-                        onClick = { onPlaceOrder(selectedSlot) },
+                        onClick = onPlaceOrder,
                         enabled = !ui.loading && ui.selectedAddress != null && ui.cart.isNotEmpty(),
                     )
                 }
@@ -408,21 +407,6 @@ fun CheckoutScreen(
                     if (userPhone.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
                         Text(userPhone, style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-
-                RubinaCard {
-                    Text("Delivery time", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(8.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        slots.forEach { slot ->
-                            FilterChip(
-                                selected = selectedSlot == slot,
-                                onClick = { selectedSlot = slot },
-                                label = { Text(slot) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
                     }
                 }
 
@@ -486,16 +470,37 @@ fun AddressesScreen(
     var hasPin by remember { mutableStateOf(false) }
 
     val fused = remember { LocationServices.getFusedLocationProviderClient(context) }
+    fun fetchCurrentLocation() {
+        fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).addOnSuccessListener { loc ->
+            if (loc != null) {
+                pinLat = loc.latitude
+                pinLng = loc.longitude
+                hasPin = true
+            } else {
+                fused.lastLocation.addOnSuccessListener { last ->
+                    if (last != null) {
+                        pinLat = last.latitude
+                        pinLng = last.longitude
+                        hasPin = true
+                    }
+                }
+            }
+        }
+    }
     val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { perms ->
         val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true || perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         if (granted) {
-            fused.lastLocation.addOnSuccessListener { loc ->
-                if (loc != null) {
-                    pinLat = loc.latitude
-                    pinLng = loc.longitude
-                    hasPin = true
-                }
-            }
+            fetchCurrentLocation()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) {
+            fetchCurrentLocation()
+        } else {
+            locLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
     }
 
@@ -575,14 +580,9 @@ fun AddressesScreen(
                     OutlinedButton(
                         onClick = {
                             val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                            if (fine) {
-                                fused.lastLocation.addOnSuccessListener { loc ->
-                                    if (loc != null) {
-                                        pinLat = loc.latitude
-                                        pinLng = loc.longitude
-                                        hasPin = true
-                                    }
-                                }
+                            val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                            if (fine || coarse) {
+                                fetchCurrentLocation()
                             } else {
                                 locLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                             }

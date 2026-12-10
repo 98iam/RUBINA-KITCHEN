@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,7 +98,8 @@ class MainActivity : ComponentActivity() {
             val vm: KitchenViewModel = viewModel()
             val ui by vm.ui.collectAsState()
             val user by vm.user.collectAsState()
-            val isDark by vm.darkMode.collectAsState()
+            val darkModeOverride by vm.darkMode.collectAsState()
+            val isDark = darkModeOverride ?: isSystemInDarkTheme()
             val snackbar = remember { SnackbarHostState() }
 
             LaunchedEffect(ui.message, ui.error) {
@@ -132,7 +134,7 @@ class MainActivity : ComponentActivity() {
                         loading = ui.loading,
                         error = ui.error,
                         isDark = isDark,
-                        onToggleDark = vm::toggleDarkMode,
+                        onToggleDark = { vm.toggleDarkMode(isDark) },
                         onLogin = vm::login,
                     )
                 } else {
@@ -216,7 +218,7 @@ class MainActivity : ComponentActivity() {
                                 when (tab) {
                                     0 -> KitchenOrdersTab(ui = ui, vm = vm, onCall = ::dial)
                                     1 -> KitchenMenuTab(ui = ui, vm = vm)
-                                    2 -> KitchenSettingsTab(ui = ui, vm = vm, isDark = isDark, onToggleDark = vm::toggleDarkMode)
+                                    2 -> KitchenSettingsTab(ui = ui, vm = vm, isDark = isDark, onToggleDark = { vm.toggleDarkMode(isDark) })
                                 }
                             }
                         }

@@ -1,0 +1,45 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Emerald badge background -->
+    <path
+        android:fillColor="#00652C"
+        android:pathData="M24,4 L72,4 A20,20 0 0,1 92,24 L92,72 A20,20 0 0,1 72,92 L24,92 A20,20 0 0,1 4,72 L4,24 A20,20 0 0,1 24,4 Z" />
+    <!-- Steam wisps -->
+    <path
+        android:strokeColor="#A7F3D0"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M36,30 C34,25 38,22 36,17" />
+    <path
+        android:strokeColor="#A7F3D0"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M48,27 C46,21 50,18 48,13" />
+    <path
+        android:strokeColor="#A7F3D0"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M60,30 C58,25 62,22 60,17" />
+    <!-- Cloche / Lid dome -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,56 C24,41 35,34 48,34 C61,34 72,41 72,56 Z" />
+    <!-- Lid knob -->
+    <path
+        android:fillColor="#D8F3E1"
+        android:pathData="M48,30 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <!-- Serving base / Bowl -->
+    <path
+        android:fillColor="#D8F3E1"
+        android:pathData="M20,60 L76,60 C74,71 63,77 48,77 C33,77 22,71 20,60 Z" />
+    <!-- Accent leaf -->
+    <path
+        android:fillColor="#16A34A"
+        android:pathData="M58,47 C62,43 68,44 69,48 C65,51 60,51 58,47 Z" />
+</vector>

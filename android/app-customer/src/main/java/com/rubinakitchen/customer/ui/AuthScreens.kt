@@ -1,6 +1,7 @@
 package com.rubinakitchen.customer.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -105,21 +107,11 @@ fun SplashScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.size(128.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Restaurant,
-                            contentDescription = "RUBINA KITCHEN",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(64.dp),
-                        )
-                    }
-                }
+                Image(
+                    painter = painterResource(com.rubinakitchen.design.R.drawable.ic_rubina_logo),
+                    contentDescription = "RUBINA KITCHEN",
+                    modifier = Modifier.size(120.dp).clip(RoundedCornerShape(24.dp)),
+                )
                 Text("RUBINA KITCHEN", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
                 Text("Ghar jaisa khana", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             }
@@ -179,7 +171,11 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Default.Restaurant, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Image(
+                        painter = painterResource(com.rubinakitchen.design.R.drawable.ic_rubina_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)),
+                    )
                     Text("RUBINA KITCHEN", style = MaterialTheme.typography.titleMedium)
                 }
                 TextButton(onClick = onComplete) {
@@ -281,15 +277,11 @@ fun LoginScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(48.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Restaurant, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            }
-                        }
+                        Image(
+                            painter = painterResource(com.rubinakitchen.design.R.drawable.ic_rubina_logo),
+                            contentDescription = "RUBINA KITCHEN",
+                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+                        )
                         Column {
                             Text("RUBINA KITCHEN", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                             Text("Ghar jaisa khana", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -351,16 +343,6 @@ fun LoginScreen(
                             enabled = phone.isNotBlank() && password.isNotBlank(),
                         )
                     }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
-                        Spacer(Modifier.width(6.dp))
-                        Text("Cash on Delivery only · No card needed", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
                 }
             }
 
@@ -388,13 +370,11 @@ fun SignUpScreen(
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf("") }
     var agree by remember { mutableStateOf(true) }
     var showPwd by remember { mutableStateOf(false) }
 
     val localError = when {
         password.isNotEmpty() && password.length < 6 -> "Password must be at least 6 characters"
-        confirm.isNotEmpty() && confirm != password -> "Passwords do not match"
         else -> null
     }
 
@@ -450,14 +430,10 @@ fun SignUpScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        OutlinedTextField(
-                            value = confirm,
-                            onValueChange = { confirm = it },
-                            label = { Text("Confirm password") },
-                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                            visualTransformation = if (showPwd) VisualTransformation.None else PasswordVisualTransformation(),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                        Text(
+                            "No SMS OTP needed — just choose a password you'll remember.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = agree, onCheckedChange = { agree = it })
@@ -473,7 +449,7 @@ fun SignUpScreen(
                             RubinaPrimaryButton(
                                 text = "Create Account",
                                 onClick = { onSignUp(name, phone, password) },
-                                enabled = name.isNotBlank() && phone.isNotBlank() && password.length >= 6 && confirm == password && agree,
+                                enabled = name.isNotBlank() && phone.isNotBlank() && password.length >= 6 && agree,
                             )
                         }
                     }

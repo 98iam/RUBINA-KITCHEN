@@ -1,6 +1,7 @@
 package com.rubinakitchen.customer.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -43,6 +44,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,6 +61,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +73,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -130,6 +134,7 @@ fun HomeScreen(
     user: UserDto?,
     isDark: Boolean,
     onToggleDark: () -> Unit,
+    onRetryMenu: () -> Unit,
     onOpenAddresses: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenMenu: (String?) -> Unit,
@@ -137,6 +142,11 @@ fun HomeScreen(
     onQuickAdd: (MenuItemDto) -> Unit,
     onNavigateTab: (String) -> Unit,
 ) {
+    LaunchedEffect(Unit) {
+        if (ui.menuItems.isEmpty() && !ui.menuLoading) {
+            onRetryMenu()
+        }
+    }
     val special = ui.menuItems.firstOrNull { it.isSpecial == 1 } ?: ui.menuItems.firstOrNull()
     val popular = ui.menuItems.filter { it.id != special?.id }
 
@@ -156,11 +166,18 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            "Namaste, ${user?.name?.split(" ")?.firstOrNull() ?: "Guest"} · ${ui.settings.kitchenName}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Image(
+                                painter = painterResource(com.rubinakitchen.design.R.drawable.ic_rubina_logo),
+                                contentDescription = "RUBINA KITCHEN",
+                                modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)),
+                            )
+                            Text(
+                                "Namaste, ${user?.name?.split(" ")?.firstOrNull() ?: "Guest"} · ${ui.settings.kitchenName}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         ThemeToggleChip(isDark = isDark, onToggle = onToggleDark)
                     }
                     Row(
@@ -194,7 +211,7 @@ fun HomeScreen(
                                         .background(if (ui.settings.isOpen == 1) RubinaColors.VegGreen else RubinaColors.NonVegRed),
                                 )
                                 Text(
-                                    if (ui.settings.isOpen == 1) "Open · ${ui.settings.openHoursText}" else "Closed",
+                                    if (ui.settings.isOpen == 1) "Open" else "Closed",
                                     style = MaterialTheme.typography.labelSmall,
                                 )
                             }
@@ -219,49 +236,44 @@ fun HomeScreen(
                 }
             }
 
-            if (ui.offers.isNotEmpty()) {
+            if (ui.menuLoading && ui.menuItems.isEmpty()) {
                 item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        items(ui.offers) { offer ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.width(280.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(16.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
-                                            Text(
-                                                offer.badge,
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary,
-                                            )
-                                        }
-                                        Text(offer.title, style = MaterialTheme.typography.titleMedium)
-                                        Text(offer.subtitle, style = MaterialTheme.typography.bodySmall)
-                                    }
-                                    Icon(Icons.Default.LocalOffer, contentDescription = null, modifier = Modifier.size(32.dp))
-                                }
-                            }
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CircularProgressIndicator()
+                            Text("Loading today's menu...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            } else if (ui.menuError != null && ui.menuItems.isEmpty()) {
+                item {
+                    RubinaCard {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("Could not load menu", style = MaterialTheme.typography.titleMedium)
+                            Text(ui.menuError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Button(onClick = onRetryMenu) { Text("Retry") }
                         }
                     }
                 }
             }
 
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(ui.categories) { cat ->
-                        FilterChip(
-                            selected = false,
-                            onClick = { onOpenMenu(cat.id) },
-                            label = { Text(cat.name) },
-                        )
+            if (ui.categories.isNotEmpty()) {
+                item {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(ui.categories) { cat ->
+                            FilterChip(
+                                selected = false,
+                                onClick = { onOpenMenu(cat.id) },
+                                label = { Text(cat.name) },
+                            )
+                        }
                     }
                 }
             }
@@ -426,12 +438,18 @@ fun MenuScreen(
     ui: CustomerUiState,
     initialCategoryId: String?,
     onBack: () -> Unit,
+    onRetryMenu: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenItem: (MenuItemDto) -> Unit,
     onAdd: (MenuItemDto) -> Unit,
     onDecreaseItem: (MenuItemDto) -> Unit,
     onOpenCart: () -> Unit,
 ) {
+    LaunchedEffect(Unit) {
+        if (ui.menuItems.isEmpty() && !ui.menuLoading) {
+            onRetryMenu()
+        }
+    }
     var selectedCatId by remember { mutableStateOf(initialCategoryId) }
     val filtered = if (selectedCatId == null) ui.menuItems else ui.menuItems.filter { it.categoryId == selectedCatId }
 
@@ -487,20 +505,37 @@ fun MenuScreen(
                     )
                 }
             }
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                items(filtered) { item ->
-                    val qty = ui.cart.filter { it.item.id == item.id }.sumOf { it.quantity }
-                    MenuItemRowCard(
-                        item = item,
-                        cartQty = qty,
-                        onClick = { onOpenItem(item) },
-                        onAdd = { onAdd(item) },
-                        onDecrease = { onDecreaseItem(item) },
-                    )
+            if (ui.menuLoading && ui.menuItems.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator()
+                        Text("Loading menu...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            } else if (ui.menuError != null && ui.menuItems.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Could not load menu", style = MaterialTheme.typography.titleMedium)
+                        Text(ui.menuError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Button(onClick = onRetryMenu) { Text("Retry") }
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(filtered) { item ->
+                        val qty = ui.cart.filter { it.item.id == item.id }.sumOf { it.quantity }
+                        MenuItemRowCard(
+                            item = item,
+                            cartQty = qty,
+                            onClick = { onOpenItem(item) },
+                            onAdd = { onAdd(item) },
+                            onDecrease = { onDecreaseItem(item) },
+                        )
+                    }
                 }
             }
         }
@@ -709,7 +744,7 @@ fun ProfileScreen(
         AlertDialog(
             onDismissRequest = { showAbout = false },
             title = { Text(ui.settings.kitchenName) },
-            text = { Text("${ui.settings.tagline}\n\nHome-cooked Indian meals made fresh daily in ${ui.settings.areaName}. Open ${ui.settings.openHoursText}.") },
+            text = { Text("${ui.settings.tagline}\n\nHome-cooked Indian meals made fresh daily in ${ui.settings.areaName}.") },
             confirmButton = { Button(onClick = { showAbout = false }) { Text("OK") } },
         )
     }

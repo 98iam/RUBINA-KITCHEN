@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,7 +41,8 @@ class MainActivity : ComponentActivity() {
             val vm: CustomerViewModel = viewModel()
             val ui by vm.ui.collectAsState()
             val user by vm.user.collectAsState()
-            val isDark by vm.darkMode.collectAsState()
+            val darkModeOverride by vm.darkMode.collectAsState()
+            val isDark = darkModeOverride ?: isSystemInDarkTheme()
             val seenOnboarding by vm.seenOnboarding.collectAsState()
             val nav = rememberNavController()
 
@@ -53,7 +55,7 @@ class MainActivity : ComponentActivity() {
                     composable("splash") {
                         SplashScreen(
                             isDark = isDark,
-                            onToggleDark = vm::toggleDarkMode,
+                            onToggleDark = { vm.toggleDarkMode(isDark) },
                             onFinished = {
                                 val dest = when {
                                     user != null -> "home"
@@ -75,7 +77,7 @@ class MainActivity : ComponentActivity() {
                             loading = ui.loading,
                             error = ui.error,
                             isDark = isDark,
-                            onToggleDark = vm::toggleDarkMode,
+                            onToggleDark = { vm.toggleDarkMode(isDark) },
                             onLogin = { p, pwd -> vm.login(p, pwd) { nav.navigate("home") { popUpTo("login") { inclusive = true } } } },
                             onGoSignUp = { vm.clearError(); nav.navigate("signup") },
                         )
@@ -93,7 +95,8 @@ class MainActivity : ComponentActivity() {
                             ui = ui,
                             user = user,
                             isDark = isDark,
-                            onToggleDark = vm::toggleDarkMode,
+                            onToggleDark = { vm.toggleDarkMode(isDark) },
+                            onRetryMenu = vm::refreshMenu,
                             onOpenAddresses = { nav.navigate("addresses") },
                             onOpenSearch = { nav.navigate("search") },
                             onOpenMenu = { catId -> nav.navigate("menu/${catId ?: "all"}") },
@@ -108,6 +111,7 @@ class MainActivity : ComponentActivity() {
                             ui = ui,
                             initialCategoryId = catId,
                             onBack = { nav.popBackStack() },
+                            onRetryMenu = vm::refreshMenu,
                             onOpenSearch = { nav.navigate("search") },
                             onOpenItem = { item -> nav.navigate("item/${item.id}") },
                             onAdd = { item -> vm.addToCart(item) },
@@ -159,8 +163,8 @@ class MainActivity : ComponentActivity() {
                             userPhone = user?.phone ?: "",
                             onBack = { nav.popBackStack() },
                             onChangeAddress = { nav.navigate("addresses") },
-                            onPlaceOrder = { slot ->
-                                vm.placeOrder(slot) { orderId ->
+                            onPlaceOrder = {
+                                vm.placeOrder { orderId ->
                                     nav.navigate("order_placed/$orderId") { popUpTo("home") }
                                 }
                             },
@@ -232,7 +236,7 @@ class MainActivity : ComponentActivity() {
                             ui = ui,
                             user = user,
                             isDark = isDark,
-                            onToggleDark = vm::toggleDarkMode,
+                            onToggleDark = { vm.toggleDarkMode(isDark) },
                             onUpdateName = vm::updateProfileName,
                             onOpenAddresses = { nav.navigate("addresses") },
                             onOpenOrders = { nav.navigate("orders") },

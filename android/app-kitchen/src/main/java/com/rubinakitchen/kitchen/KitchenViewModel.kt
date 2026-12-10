@@ -47,7 +47,7 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
     val api = RubinaApiClient(session)
 
     val user: StateFlow<UserDto?> = session.userFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val darkMode: StateFlow<Boolean> = session.darkModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val darkMode: StateFlow<Boolean?> = session.darkModeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _ui = MutableStateFlow(KitchenUiState())
     val ui: StateFlow<KitchenUiState> = _ui.asStateFlow()
@@ -101,8 +101,8 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
 
     fun clearFeedback() = _ui.update { it.copy(error = null, message = null) }
 
-    fun toggleDarkMode() {
-        viewModelScope.launch { session.setDarkMode(!darkMode.value) }
+    fun toggleDarkMode(currentIsDark: Boolean) {
+        viewModelScope.launch { session.setDarkMode(!currentIsDark) }
     }
 
     fun login(phone: String, password: String) {

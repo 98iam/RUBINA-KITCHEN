@@ -23,7 +23,7 @@ class SessionStore(private val context: Context) {
     }
 
     val tokenFlow: Flow<String?> = context.dataStore.data.map { it[Keys.TOKEN] }
-    val darkModeFlow: Flow<Boolean> = context.dataStore.data.map { it[Keys.DARK_MODE] ?: false }
+    val darkModeFlow: Flow<Boolean?> = context.dataStore.data.map { it[Keys.DARK_MODE] }
     val seenOnboardingFlow: Flow<Boolean> = context.dataStore.data.map { it[Keys.SEEN_ONBOARDING] ?: false }
     val userFlow: Flow<UserDto?> = context.dataStore.data.map { prefs ->
         val id = prefs[Keys.USER_ID] ?: return@map null

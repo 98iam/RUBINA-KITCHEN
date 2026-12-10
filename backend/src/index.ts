@@ -29,7 +29,17 @@ async function broadcastRoom(env: Env, room: string, payload: unknown) {
 }
 
 function normalizePhone(raw: string): string {
-  return raw.replace(/\s+/g, '').trim();
+  const cleaned = raw.replace(/[\s\-()]+/g, '').trim();
+  if (/^\d{10}$/.test(cleaned)) return `+91${cleaned}`;
+  return cleaned;
+}
+
+function runBg(c: { executionCtx?: { waitUntil: (p: Promise<unknown>) => void } }, p: Promise<unknown>) {
+  try {
+    c.executionCtx?.waitUntil(p);
+  } catch {
+    // ignore outside Worker runtime
+  }
 }
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -601,23 +611,27 @@ app.post('/orders', requireAuth, async (c) => {
       .run();
   }
 
-  // Notify Kitchen via WebSocket & FCM
-  await broadcastRoom(c.env, 'kitchen', {
-    type: 'NEW_ORDER',
-    order_id: orderId,
-    order_code: orderCode,
-    total_inr: total,
-    customer_name: u.name,
-  });
-
-  const kitchenTokens = await c.env.DB.prepare("SELECT token FROM fcm_tokens WHERE app_type = 'kitchen'")
-    .all<{ token: string }>();
-  await sendPushNotification(
-    c.env,
-    kitchenTokens.results.map((t) => t.token),
-    `New Order ${orderCode} (₹${total})`,
-    `${u.name} ordered ${resolvedItems.length} item(s) · COD`,
-    { type: 'NEW_ORDER', order_id: orderId, channel: 'new_orders' }
+  // Notify Kitchen via WebSocket & FCM in background so order placement responds immediately
+  runBg(
+    c,
+    (async () => {
+      await broadcastRoom(c.env, 'kitchen', {
+        type: 'NEW_ORDER',
+        order_id: orderId,
+        order_code: orderCode,
+        total_inr: total,
+        customer_name: u.name,
+      });
+      const kitchenTokens = await c.env.DB.prepare("SELECT token FROM fcm_tokens WHERE app_type = 'kitchen'")
+        .all<{ token: string }>();
+      await sendPushNotification(
+        c.env,
+        kitchenTokens.results.map((t) => t.token),
+        `New Order ${orderCode} (₹${total})`,
+        `${u.name} ordered ${resolvedItems.length} item(s) · COD`,
+        { type: 'NEW_ORDER', order_id: orderId, channel: 'new_orders' }
+      );
+    })()
   );
 
   return c.json({ id: orderId, order_code: orderCode, total_inr: total, status: 'PENDING' }, 201);
