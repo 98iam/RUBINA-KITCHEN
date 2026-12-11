@@ -1,9 +1,17 @@
 package com.rubinakitchen.customer.ui
 
 import android.Manifest
+import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import com.google.firebase.FirebaseException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.PhoneAuthCredential
+import com.google.firebase.auth.PhoneAuthOptions
+import com.google.firebase.auth.PhoneAuthProvider
+import java.util.concurrent.TimeUnit
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -383,15 +391,82 @@ fun SignUpScreen(
     onBack: () -> Unit,
     onSignUp: (String, String, String) -> Unit,
 ) {
+    val context = LocalContext.current
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var otp by remember { mutableStateOf("") }
+    var verificationId by remember { mutableStateOf<String?>(null) }
+    var sendingOtp by remember { mutableStateOf(false) }
+    var otpError by remember { mutableStateOf<String?>(null) }
     var agree by remember { mutableStateOf(true) }
     var showPwd by remember { mutableStateOf(false) }
 
+    fun toE164(raw: String): String {
+        val cleaned = raw.replace(Regex("[\\s\\-()]+"), "").trim()
+        return if (cleaned.matches(Regex("^\\d{10}$"))) "+91$cleaned" else cleaned
+    }
+
+    fun sendOtp() {
+        val act = context as? Activity ?: return
+        val e164 = toE164(phone)
+        if (!e164.startsWith("+") || e164.length < 11) {
+            otpError = "Enter a valid 10-digit mobile number (or +91...)"
+            return
+        }
+        sendingOtp = true
+        otpError = null
+        val auth = FirebaseAuth.getInstance()
+        val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+            override fun onVerificationCompleted(credential: PhoneAuthCredential) {
+                auth.signInWithCredential(credential).addOnCompleteListener { task ->
+                    sendingOtp = false
+                    if (task.isSuccessful) {
+                        onSignUp(name, e164, password)
+                    } else {
+                        otpError = task.exception?.localizedMessage ?: "Verification failed"
+                    }
+                }
+            }
+
+            override fun onVerificationFailed(e: FirebaseException) {
+                sendingOtp = false
+                otpError = e.localizedMessage ?: "Could not send OTP"
+            }
+
+            override fun onCodeSent(verId: String, token: PhoneAuthProvider.ForceResendingToken) {
+                sendingOtp = false
+                verificationId = verId
+            }
+        }
+        val opts = PhoneAuthOptions.newBuilder(auth)
+            .setPhoneNumber(e164)
+            .setTimeout(60L, TimeUnit.SECONDS)
+            .setActivity(act)
+            .setCallbacks(callbacks)
+            .build()
+        PhoneAuthProvider.verifyPhoneNumber(opts)
+    }
+
+    fun verifyOtpAndSignUp() {
+        val verId = verificationId ?: return
+        val e164 = toE164(phone)
+        sendingOtp = true
+        otpError = null
+        val cred = PhoneAuthProvider.getCredential(verId, otp.trim())
+        FirebaseAuth.getInstance().signInWithCredential(cred).addOnCompleteListener { task ->
+            sendingOtp = false
+            if (task.isSuccessful) {
+                onSignUp(name, e164, password)
+            } else {
+                otpError = task.exception?.localizedMessage ?: "Invalid OTP"
+            }
+        }
+    }
+
     val localError = when {
         password.isNotEmpty() && password.length < 6 -> "Password must be at least 6 characters"
-        else -> null
+        else -> otpError
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
@@ -446,11 +521,26 @@ fun SignUpScreen(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        Text(
-                            "No SMS OTP needed — just choose a password you'll remember.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        if (verificationId != null) {
+                            OutlinedTextField(
+                                value = otp,
+                                onValueChange = { otp = it.filter(Char::isDigit).take(6) },
+                                label = { Text("6-digit SMS OTP") },
+                                placeholder = { Text("Enter OTP sent to $phone") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            TextButton(onClick = { sendOtp() }, enabled = !sendingOtp) {
+                                Text("Resend OTP")
+                            }
+                        } else {
+                            Text(
+                                "We'll send a free 6-digit SMS OTP to confirm your mobile number.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = agree, onCheckedChange = { agree = it })
                             Text("I agree to order responsibly (Cash on Delivery).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -459,13 +549,19 @@ fun SignUpScreen(
                         if (!err.isNullOrBlank()) {
                             Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         }
-                        if (loading) {
+                        if (loading || sendingOtp) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        } else if (verificationId == null) {
+                            RubinaPrimaryButton(
+                                text = "Send OTP & Verify",
+                                onClick = { sendOtp() },
+                                enabled = name.isNotBlank() && phone.isNotBlank() && password.length >= 6 && agree,
+                            )
                         } else {
                             RubinaPrimaryButton(
-                                text = "Create Account",
-                                onClick = { onSignUp(name, phone, password) },
-                                enabled = name.isNotBlank() && phone.isNotBlank() && password.length >= 6 && agree,
+                                text = "Verify OTP & Create Account",
+                                onClick = { verifyOtpAndSignUp() },
+                                enabled = otp.length == 6,
                             )
                         }
                     }

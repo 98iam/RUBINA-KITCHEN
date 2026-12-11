@@ -204,6 +204,7 @@ class MainActivity : ComponentActivity() {
                     composable("orders") {
                         MyOrdersScreen(
                             ui = ui,
+                            onRefreshOrders = vm::refreshOrders,
                             onTrackOrder = { ord -> nav.navigate("track/${ord.id}") },
                             onOpenOrderDetails = { ord -> nav.navigate("order_details/${ord.id}") },
                             onReorder = { ord -> vm.reorder(ord) { nav.navigate("cart") } },
@@ -212,6 +213,7 @@ class MainActivity : ComponentActivity() {
                     }
                     composable("order_details/{orderId}") { back ->
                         val orderId = back.arguments?.getString("orderId") ?: ""
+                        LaunchedEffect(orderId) { vm.refreshOrders() }
                         val ord = ui.orders.find { it.id == orderId }
                         if (ord != null) {
                             OrderDetailsScreen(

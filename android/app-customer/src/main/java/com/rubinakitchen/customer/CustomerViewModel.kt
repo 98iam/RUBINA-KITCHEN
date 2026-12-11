@@ -203,6 +203,14 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun refreshOrders() {
+        viewModelScope.launch {
+            runCatching { api.getOrders() }.onSuccess { ords ->
+                _ui.update { it.copy(orders = ords) }
+            }
+        }
+    }
+
     fun refreshUserData() {
         viewModelScope.launch {
             runCatching { api.getAddresses() }.onSuccess { addrs ->
@@ -362,12 +370,16 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
                     _ui.update { state ->
                         val cur = state.trackedOrder ?: return@update state
                         when (ev.type) {
-                            "STATUS_UPDATE" -> state.copy(
-                                trackedOrder = cur.copy(
-                                    status = ev.status ?: cur.status,
-                                    etaMins = ev.etaMins ?: cur.etaMins,
+                            "STATUS_UPDATE" -> {
+                                val nextStatus = ev.status ?: cur.status
+                                val nextEta = ev.etaMins ?: cur.etaMins
+                                state.copy(
+                                    trackedOrder = cur.copy(status = nextStatus, etaMins = nextEta),
+                                    orders = state.orders.map { o ->
+                                        if (o.id == orderId) o.copy(status = nextStatus, etaMins = nextEta) else o
+                                    },
                                 )
-                            )
+                            }
                             "RIDER_LOCATION" -> state.copy(
                                 trackedOrder = cur.copy(
                                     riderLat = ev.lat ?: cur.riderLat,

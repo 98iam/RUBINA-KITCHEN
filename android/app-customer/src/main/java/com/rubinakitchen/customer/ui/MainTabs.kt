@@ -645,11 +645,18 @@ fun SearchScreen(
 @Composable
 fun MyOrdersScreen(
     ui: CustomerUiState,
+    onRefreshOrders: () -> Unit,
     onTrackOrder: (OrderDto) -> Unit,
     onOpenOrderDetails: (OrderDto) -> Unit,
     onReorder: (OrderDto) -> Unit,
     onNavigateTab: (String) -> Unit,
 ) {
+    LaunchedEffect(Unit) {
+        while (true) {
+            onRefreshOrders()
+            kotlinx.coroutines.delay(10_000)
+        }
+    }
     var tab by remember { mutableIntStateOf(0) }
     val ongoing = ui.orders.filter { it.status !in listOf("DELIVERED", "CANCELLED") }
     val past = ui.orders.filter { it.status in listOf("DELIVERED", "CANCELLED") }
