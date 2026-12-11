@@ -206,6 +206,7 @@ app.patch('/kitchen/settings', requireAuth, requireKitchen, async (c) => {
     .bind(...vals)
     .run();
   const updated = await c.env.DB.prepare('SELECT * FROM kitchen_settings WHERE id = 1').first();
+  runBg(c, broadcastRoom(c.env, 'menu', { type: 'MENU_UPDATED' }));
   return c.json({ settings: updated });
 });
 
@@ -302,6 +303,7 @@ app.post('/menu', requireAuth, requireKitchen, async (c) => {
         .run();
     }
   }
+  runBg(c, broadcastRoom(c.env, 'menu', { type: 'MENU_UPDATED' }));
   return c.json({ id }, 201);
 });
 
@@ -333,11 +335,13 @@ app.patch('/menu/:id', requireAuth, requireKitchen, async (c) => {
   if (!sets.length) return c.json({ error: 'No fields to update' }, 400);
   vals.push(id);
   await c.env.DB.prepare(`UPDATE menu_items SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run();
+  runBg(c, broadcastRoom(c.env, 'menu', { type: 'MENU_UPDATED' }));
   return c.json({ ok: true });
 });
 
 app.delete('/menu/:id', requireAuth, requireKitchen, async (c) => {
   await c.env.DB.prepare('DELETE FROM menu_items WHERE id = ?').bind(c.req.param('id')).run();
+  runBg(c, broadcastRoom(c.env, 'menu', { type: 'MENU_UPDATED' }));
   return c.json({ ok: true });
 });
 
@@ -684,36 +688,41 @@ app.patch('/orders/:id/status', requireAuth, requireKitchen, async (c) => {
     .bind(b.status, b.eta_mins ?? null, id)
     .run();
 
-  await broadcastRoom(c.env, id, {
-    type: 'STATUS_UPDATE',
-    order_id: id,
-    status: b.status,
-    eta_mins: b.eta_mins,
-  });
+  runBg(
+    c,
+    (async () => {
+      await broadcastRoom(c.env, id, {
+        type: 'STATUS_UPDATE',
+        order_id: id,
+        status: b.status,
+        eta_mins: b.eta_mins,
+      });
 
-  const custTokens = await c.env.DB.prepare(
-    "SELECT token FROM fcm_tokens WHERE user_id = ? AND app_type = 'customer'"
-  )
-    .bind(existing.customer_id)
-    .all<{ token: string }>();
+      const custTokens = await c.env.DB.prepare(
+        "SELECT token FROM fcm_tokens WHERE user_id = ? AND app_type = 'customer'"
+      )
+        .bind(existing.customer_id)
+        .all<{ token: string }>();
 
-  const statusLabels: Record<string, string> = {
-    ACCEPTED: 'Kitchen accepted your order!',
-    PREPARING: 'Rubina Kitchen is preparing your meal freshly.',
-    OUT_FOR_DELIVERY: 'Your meal is out for delivery!',
-    DELIVERED: 'Delivered! Enjoy your home-cooked meal.',
-    CANCELLED: 'Your order was cancelled.',
-  };
+      const statusLabels: Record<string, string> = {
+        ACCEPTED: 'Kitchen accepted your order!',
+        PREPARING: 'Rubina Kitchen is preparing your meal freshly.',
+        OUT_FOR_DELIVERY: 'Your meal is out for delivery!',
+        DELIVERED: 'Delivered! Enjoy your home-cooked meal.',
+        CANCELLED: 'Your order was cancelled.',
+      };
 
-  if (statusLabels[b.status]) {
-    await sendPushNotification(
-      c.env,
-      custTokens.results.map((t) => t.token),
-      `Order ${existing.order_code}`,
-      statusLabels[b.status],
-      { type: 'STATUS_UPDATE', order_id: id, status: b.status }
-    );
-  }
+      if (statusLabels[b.status]) {
+        await sendPushNotification(
+          c.env,
+          custTokens.results.map((t) => t.token),
+          `Order ${existing.order_code}`,
+          statusLabels[b.status],
+          { type: 'STATUS_UPDATE', order_id: id, status: b.status }
+        );
+      }
+    })()
+  );
 
   return c.json({ ok: true, status: b.status });
 });
@@ -763,6 +772,11 @@ app.get('/ws/orders/:id', async (c) => {
 
 app.get('/ws/kitchen', async (c) => {
   const id = c.env.ORDER_TRACKER.idFromName('kitchen');
+  return c.env.ORDER_TRACKER.get(id).fetch(c.req.raw);
+});
+
+app.get('/ws/menu', async (c) => {
+  const id = c.env.ORDER_TRACKER.idFromName('menu');
   return c.env.ORDER_TRACKER.get(id).fetch(c.req.raw);
 });
 

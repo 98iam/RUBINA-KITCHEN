@@ -454,7 +454,8 @@ private fun KitchenSettingsTab(
     isDark: Boolean,
     onToggleDark: () -> Unit,
 ) {
-    var hours by remember(ui.settings) { mutableStateOf(ui.settings.openHoursText) }
+    val context = LocalContext.current
+    var areaName by remember(ui.settings) { mutableStateOf(ui.settings.areaName) }
     var minOrder by remember(ui.settings) { mutableStateOf(ui.settings.minOrderInr.toString()) }
     var delFee by remember(ui.settings) { mutableStateOf(ui.settings.deliveryFeeInr.toString()) }
     var freeAbove by remember(ui.settings) { mutableStateOf(ui.settings.freeDeliveryAboveInr.toString()) }
@@ -463,6 +464,17 @@ private fun KitchenSettingsTab(
 
     var resetPhone by remember { mutableStateOf("") }
     var resetPwd by remember { mutableStateOf("") }
+
+    val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { perms ->
+        val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true || perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            val fused = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
+            fused.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY, null)
+                .addOnSuccessListener { loc ->
+                    if (loc != null) vm.updateKitchenBaseLocation(loc.latitude, loc.longitude)
+                }
+        }
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -481,10 +493,36 @@ private fun KitchenSettingsTab(
         }
 
         RubinaCard {
-            Text("Delivery & Pricing Rules", style = MaterialTheme.typography.titleMedium)
+            Text("Kitchen Base Location & Rules", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Current Base GPS: ${"%.4f".format(ui.settings.kitchenLat)}, ${"%.4f".format(ui.settings.kitchenLng)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = {
+                    val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                    if (fine || coarse) {
+                        val fused = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
+                        fused.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY, null)
+                            .addOnSuccessListener { loc ->
+                                if (loc != null) vm.updateKitchenBaseLocation(loc.latitude, loc.longitude)
+                            }
+                    } else {
+                        locLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Icon(Icons.Default.MyLocation, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Set Kitchen Base to My Current GPS")
+            }
+            Spacer(Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = hours, onValueChange = { hours = it }, label = { Text("Open Hours") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = areaName, onValueChange = { areaName = it }, label = { Text("Kitchen Home Area / Address") }, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = minOrder, onValueChange = { minOrder = it }, label = { Text("Min Order (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
                     OutlinedTextField(value = delFee, onValueChange = { delFee = it }, label = { Text("Delivery Fee (₹)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
@@ -498,7 +536,7 @@ private fun KitchenSettingsTab(
                     text = "Save Settings",
                     onClick = {
                         vm.saveSettings(
-                            hours = hours,
+                            areaName = areaName,
                             minOrder = minOrder.toIntOrNull() ?: 150,
                             deliveryFee = delFee.toIntOrNull() ?: 25,
                             freeAbove = freeAbove.toIntOrNull() ?: 250,

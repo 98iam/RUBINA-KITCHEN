@@ -10,3 +10,8 @@ AND REMOVE THE DELIVERY TIME I MEAN IT IS GOING TO ARRIVE THAT'S IT NO NEED TO L
 also add the logo on the app 
 and every time the apk start liek there is no menu there is a glitch it stay hidden or i don't see anything 
 remvoe the namaste write like welcome and liek this 
+add the live like if the new dish appear the customer does not ahve to close the apk and come again 
+the app is very laggy and the iamges of the items are laso not seen i have added one item and also added the photo but in the customer it is not showing 
+and the oerpations in the admin dashbaord is very delayed liek when i click the out of stock and lags and happens after 2 to 3 mintues like there is so issue of it 
+okay images are seen right now 
+also the adress of the home i mean where the food is ready we have to keep that as a base and based on that location wehave to decide the our kilomiteres what are you doing 

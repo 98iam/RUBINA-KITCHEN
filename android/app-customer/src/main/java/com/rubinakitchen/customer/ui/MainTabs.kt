@@ -73,11 +73,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.rubinakitchen.customer.CustomerUiState
 import com.rubinakitchen.design.BackHeader
 import com.rubinakitchen.design.MonoFont
@@ -173,7 +175,7 @@ fun HomeScreen(
                                 modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)),
                             )
                             Text(
-                                "Namaste, ${user?.name?.split(" ")?.firstOrNull() ?: "Guest"} · ${ui.settings.kitchenName}",
+                                "Welcome, ${user?.name?.split(" ")?.firstOrNull() ?: "Guest"} · ${ui.settings.kitchenName}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -353,7 +355,7 @@ fun HomeScreen(
                 }
             }
 
-            items(popular) { item ->
+            items(popular, key = { it.id }) { item ->
                 MenuItemRowCard(
                     item = item,
                     cartQty = ui.cart.filter { it.item.id == item.id }.sumOf { it.quantity },
@@ -384,8 +386,15 @@ fun MenuItemRowCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val ctx = LocalContext.current
             AsyncImage(
-                model = item.imageUrl,
+                model = remember(item.imageUrl) {
+                    ImageRequest.Builder(ctx)
+                        .data(item.imageUrl)
+                        .crossfade(true)
+                        .size(300)
+                        .build()
+                },
                 contentDescription = item.name,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(84.dp).clip(RoundedCornerShape(12.dp)),
@@ -526,7 +535,7 @@ fun MenuScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(filtered) { item ->
+                    items(filtered, key = { it.id }) { item ->
                         val qty = ui.cart.filter { it.item.id == item.id }.sumOf { it.quantity }
                         MenuItemRowCard(
                             item = item,

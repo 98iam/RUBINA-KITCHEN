@@ -17,6 +17,8 @@ import com.rubinakitchen.network.RubinaApiClient
 import com.rubinakitchen.network.SessionStore
 import com.rubinakitchen.network.UserDto
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -81,12 +83,26 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
 
     init {
         refreshMenu()
+        observeMenuUpdates()
         viewModelScope.launch {
             user.collect { u ->
                 if (u != null) {
                     refreshUserData()
                     syncFcmToken()
                 }
+            }
+        }
+    }
+
+    private fun observeMenuUpdates() {
+        viewModelScope.launch {
+            while (isActive) {
+                runCatching {
+                    api.observeRoom("/ws/menu").collect {
+                        refreshMenu()
+                    }
+                }
+                delay(4000)
             }
         }
     }
@@ -154,7 +170,10 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
 
     fun refreshMenu() {
         viewModelScope.launch {
-            _ui.update { it.copy(menuLoading = true, menuError = null) }
+            val showSpinner = _ui.value.menuItems.isEmpty()
+            if (showSpinner) {
+                _ui.update { it.copy(menuLoading = true, menuError = null) }
+            }
             var lastErr: Throwable? = null
             for (attempt in 1..3) {
                 val res = runCatching { api.getMenu() }
@@ -173,12 +192,12 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
                     return@launch
                 }
                 lastErr = res.exceptionOrNull()
-                if (attempt < 3) kotlinx.coroutines.delay(1000L * attempt)
+                if (attempt < 3) delay(1000L * attempt)
             }
             _ui.update {
                 it.copy(
                     menuLoading = false,
-                    menuError = lastErr?.message ?: "Could not load menu. Please check your internet.",
+                    menuError = if (it.menuItems.isEmpty()) lastErr?.message ?: "Could not load menu. Please check your internet." else null,
                 )
             }
         }

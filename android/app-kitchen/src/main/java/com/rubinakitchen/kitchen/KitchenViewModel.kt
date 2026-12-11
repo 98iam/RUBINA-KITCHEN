@@ -246,7 +246,7 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun saveSettings(
-        hours: String,
+        areaName: String,
         minOrder: Int,
         deliveryFee: Int,
         freeAbove: Int,
@@ -258,7 +258,7 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
             runCatching {
                 api.updateKitchenSettings(
                     mapOf(
-                        "open_hours_text" to JsonPrimitive(hours),
+                        "area_name" to JsonPrimitive(areaName),
                         "min_order_inr" to JsonPrimitive(minOrder),
                         "delivery_fee_inr" to JsonPrimitive(deliveryFee),
                         "free_delivery_above_inr" to JsonPrimitive(freeAbove),
@@ -268,6 +268,25 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
                 )
             }.onSuccess {
                 _ui.update { it.copy(loading = false, message = "Settings saved!") }
+                refreshMenu()
+            }.onFailure { e ->
+                _ui.update { it.copy(loading = false, error = e.message) }
+            }
+        }
+    }
+
+    fun updateKitchenBaseLocation(lat: Double, lng: Double) {
+        viewModelScope.launch {
+            _ui.update { it.copy(loading = true, error = null) }
+            runCatching {
+                api.updateKitchenSettings(
+                    mapOf(
+                        "kitchen_lat" to JsonPrimitive(lat),
+                        "kitchen_lng" to JsonPrimitive(lng),
+                    )
+                )
+            }.onSuccess {
+                _ui.update { it.copy(loading = false, message = "Kitchen base GPS updated!") }
                 refreshMenu()
             }.onFailure { e ->
                 _ui.update { it.copy(loading = false, error = e.message) }

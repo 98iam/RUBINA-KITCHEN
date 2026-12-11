@@ -90,14 +90,24 @@ export const ADMIN_HTML = `<!DOCTYPE html>
           <button id="toggleOpenBtn" onclick="toggleOpen()" class="px-4 py-1.5 rounded-full text-xs font-semibold bg-[#D8F3E1] text-[#003916]">Toggle Open/Closed</button>
         </div>
         <form id="settingsForm" class="space-y-3">
-          <div><label class="text-xs font-semibold">Open Hours</label><input id="setHours" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
+          <div><label class="text-xs font-semibold">Kitchen Home Address / Area</label><input id="setArea" placeholder="e.g. Andheri West, Mumbai" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
+          <div class="p-3 rounded-xl bg-[#F0F3EE] space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-[#00652C]">Kitchen Base GPS (used for km radius)</span>
+              <button type="button" onclick="useBrowserLocation()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#00652C] text-white">Use My Current Location</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="text-[11px] font-semibold">Latitude</label><input id="setLat" type="number" step="0.000001" class="w-full rounded-xl border border-[#C5CFC3] bg-white px-3 py-1.5 text-sm" /></div>
+              <div><label class="text-[11px] font-semibold">Longitude</label><input id="setLng" type="number" step="0.000001" class="w-full rounded-xl border border-[#C5CFC3] bg-white px-3 py-1.5 text-sm" /></div>
+            </div>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="text-xs font-semibold">Min Order (₹)</label><input id="setMin" type="number" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
             <div><label class="text-xs font-semibold">Delivery Fee (₹)</label><input id="setFee" type="number" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="text-xs font-semibold">Free Delivery Above (₹)</label><input id="setFree" type="number" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
-            <div><label class="text-xs font-semibold">Radius (km)</label><input id="setRadius" type="number" step="0.5" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
+            <div><label class="text-xs font-semibold">Delivery Radius (km)</label><input id="setRadius" type="number" step="0.5" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
           </div>
           <div><label class="text-xs font-semibold">Kitchen Phone</label><input id="setPhone" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2 text-sm" /></div>
           <button type="submit" class="w-full bg-[#00652C] text-white font-semibold py-2.5 rounded-xl text-sm">Save Settings</button>
@@ -124,7 +134,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
     async function api(path, opts = {}) {
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
       if (token) headers['Authorization'] = 'Bearer ' + token;
-      const res = await fetch(API + path, { ...opts, headers });
+      const res = await fetch(API + path, { cache: 'no-store', ...opts, headers });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Request failed');
       return data;
@@ -200,25 +210,51 @@ export const ADMIN_HTML = `<!DOCTYPE html>
             \${o.items.map(i => \`<div>• \${i.quantity}× \${i.name_snapshot} (\${i.spice_level})</div>\`).join('')}
           </div>
           <div class="flex flex-wrap gap-2 pt-2">
-            \${o.status === 'PENDING' ? \`<button onclick="setStatus('\${o.id}','ACCEPTED')" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Accept</button><button onclick="setStatus('\${o.id}','CANCELLED')" class="px-3 py-1.5 rounded-lg bg-[#FFDAD6] text-[#93000B] text-xs font-semibold">Reject</button>\` : ''}
-            \${o.status === 'ACCEPTED' ? \`<button onclick="setStatus('\${o.id}','PREPARING')" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Start Preparing</button>\` : ''}
-            \${o.status === 'PREPARING' ? \`<button onclick="setStatus('\${o.id}','OUT_FOR_DELIVERY')" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Out for Delivery</button>\` : ''}
-            \${o.status === 'OUT_FOR_DELIVERY' ? \`<button onclick="setStatus('\${o.id}','DELIVERED')" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Mark Delivered</button>\` : ''}
+            \${o.status === 'PENDING' ? \`<button onclick="setStatus('\${o.id}','ACCEPTED', this)" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Accept</button><button onclick="setStatus('\${o.id}','CANCELLED', this)" class="px-3 py-1.5 rounded-lg bg-[#FFDAD6] text-[#93000B] text-xs font-semibold">Reject</button>\` : ''}
+            \${o.status === 'ACCEPTED' ? \`<button onclick="setStatus('\${o.id}','PREPARING', this)" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Start Preparing</button>\` : ''}
+            \${o.status === 'PREPARING' ? \`<button onclick="setStatus('\${o.id}','OUT_FOR_DELIVERY', this)" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Out for Delivery</button>\` : ''}
+            \${o.status === 'OUT_FOR_DELIVERY' ? \`<button onclick="setStatus('\${o.id}','DELIVERED', this)" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Mark Delivered</button>\` : ''}
           </div>
         </div>
       \`).join('');
     }
 
-    async function setStatus(id, status) {
-      await api('/orders/' + id + '/status', { method: 'PATCH', body: JSON.stringify({ status }) });
-      loadOrders();
+    async function setStatus(id, status, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = 'Updating...'; }
+      try {
+        await api('/orders/' + id + '/status', { method: 'PATCH', body: JSON.stringify({ status }) });
+        await loadOrders();
+      } catch (ex) {
+        alert(ex.message);
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    let menuItemsCache = [];
+    function renderMenuItems(items) {
+      menuItemsCache = items;
+      document.getElementById('menuList').innerHTML = items.map(m => \`
+        <div class="bg-white rounded-2xl p-4 border border-[#C5CFC3] flex items-center gap-3">
+          <img src="\${m.image_url}" class="w-16 h-16 rounded-xl object-cover" />
+          <div class="flex-1 min-w-0">
+            <div class="font-semibold text-sm truncate">\${m.name}</div>
+            <div class="text-xs text-[#00652C] font-semibold">₹\${m.price_inr}</div>
+            <div class="flex gap-2 mt-2">
+              <button onclick="toggleStock('\${m.id}', \${m.in_stock ? 0 : 1}, this)" class="text-xs px-2.5 py-1 rounded-lg \${m.in_stock ? 'bg-[#D8F3E1] text-[#003916]' : 'bg-[#FFDAD6] text-[#93000B]'}">\${m.in_stock ? 'In Stock' : 'Out of Stock'}</button>
+              <button onclick="delDish('\${m.id}', this)" class="text-xs px-2.5 py-1 rounded-lg bg-[#F0F3EE] text-[#93000B]">Delete</button>
+            </div>
+          </div>
+        </div>
+      \`).join('');
     }
 
     async function loadMenu() {
       const data = await api('/menu');
       settings = data.settings;
       document.getElementById('openBadge').textContent = settings.is_open ? 'Open' : 'Closed';
-      document.getElementById('setHours').value = settings.open_hours_text;
+      document.getElementById('setArea').value = settings.area_name || '';
+      document.getElementById('setLat').value = settings.kitchen_lat ?? '';
+      document.getElementById('setLng').value = settings.kitchen_lng ?? '';
       document.getElementById('setMin').value = settings.min_order_inr;
       document.getElementById('setFee').value = settings.delivery_fee_inr;
       document.getElementById('setFree').value = settings.free_delivery_above_inr;
@@ -226,62 +262,105 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       document.getElementById('setPhone').value = settings.kitchen_phone;
 
       document.getElementById('dishCat').innerHTML = data.categories.map(c => \`<option value="\${c.id}">\${c.name}</option>\`).join('');
-      document.getElementById('menuList').innerHTML = data.items.map(m => \`
-        <div class="bg-white rounded-2xl p-4 border border-[#C5CFC3] flex items-center gap-3">
-          <img src="\${m.image_url}" class="w-16 h-16 rounded-xl object-cover" />
-          <div class="flex-1 min-w-0">
-            <div class="font-semibold text-sm truncate">\${m.name}</div>
-            <div class="text-xs text-[#00652C] font-semibold">₹\${m.price_inr}</div>
-            <div class="flex gap-2 mt-2">
-              <button onclick="toggleStock('\${m.id}', \${m.in_stock ? 0 : 1})" class="text-xs px-2.5 py-1 rounded-lg \${m.in_stock ? 'bg-[#D8F3E1] text-[#003916]' : 'bg-[#FFDAD6] text-[#93000B]'}">\${m.in_stock ? 'In Stock' : 'Out of Stock'}</button>
-              <button onclick="delDish('\${m.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-[#F0F3EE] text-[#93000B]">Delete</button>
-            </div>
-          </div>
-        </div>
-      \`).join('');
+      renderMenuItems(data.items);
     }
 
-    async function toggleStock(id, in_stock) {
-      await api('/menu/' + id, { method: 'PATCH', body: JSON.stringify({ in_stock }) });
-      loadMenu();
+    async function toggleStock(id, in_stock, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      menuItemsCache = menuItemsCache.map(m => m.id === id ? { ...m, in_stock } : m);
+      renderMenuItems(menuItemsCache);
+      try {
+        await api('/menu/' + id, { method: 'PATCH', body: JSON.stringify({ in_stock }) });
+      } catch (ex) {
+        alert(ex.message);
+        loadMenu();
+      }
     }
 
-    async function delDish(id) {
-      await api('/menu/' + id, { method: 'DELETE' });
-      loadMenu();
+    async function delDish(id, btn) {
+      if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
+      menuItemsCache = menuItemsCache.filter(m => m.id !== id);
+      renderMenuItems(menuItemsCache);
+      try {
+        await api('/menu/' + id, { method: 'DELETE' });
+      } catch (ex) {
+        alert(ex.message);
+        loadMenu();
+      }
+    }
+
+    async function compressImageToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const maxDim = 800;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+          resolve(dataUrl.split(',')[1]);
+        };
+        img.onerror = reject;
+        img.src = url;
+      });
     }
 
     document.getElementById('addDishForm').onsubmit = async (e) => {
       e.preventDefault();
-      let image_url = 'https://lh3.googleusercontent.com/aida/ALJJyrCSOlIIHZKNTmIUFULofJzvDddhw9tHYhbvW6smUGvlwkxIUAh09db95teHWqP7su4-QRUdASwS3EoMkdyXgJ10E0hF_88DPNeGJixbV45_Q4ubrTr_dKQ23FJrOGbwyFrCu5PVmRv8Sw_fJUdTzRPpHmRpSiF7mZ7yvjuAv25d-JOTvTqKmw-6Znj6VGKur_ytgX0IBlLJ3adAS-FtRYrwQnrPpA_AYp8IGnLTVIMiFWiKMSXfpUjMxvFAJDg';
-      const file = document.getElementById('dishFile').files[0];
-      if (file) {
-        const b64 = await new Promise((resolve) => {
-          const r = new FileReader();
-          r.onload = () => resolve(r.result.split(',')[1]);
-          r.readAsDataURL(file);
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Adding...'; }
+      try {
+        let image_url = 'https://lh3.googleusercontent.com/aida/ALJJyrCSOlIIHZKNTmIUFULofJzvDddhw9tHYhbvW6smUGvlwkxIUAh09db95teHWqP7su4-QRUdASwS3EoMkdyXgJ10E0hF_88DPNeGJixbV45_Q4ubrTr_dKQ23FJrOGbwyFrCu5PVmRv8Sw_fJUdTzRPpHmRpSiF7mZ7yvjuAv25d-JOTvTqKmw-6Znj6VGKur_ytgX0IBlLJ3adAS-FtRYrwQnrPpA_AYp8IGnLTVIMiFWiKMSXfpUjMxvFAJDg';
+        const file = document.getElementById('dishFile').files[0];
+        if (file) {
+          const b64 = await compressImageToBase64(file);
+          const media = await api('/media', { method: 'POST', body: JSON.stringify({ mime_type: 'image/jpeg', data_base64: b64 }) });
+          image_url = media.url;
+        }
+        await api('/menu', {
+          method: 'POST',
+          body: JSON.stringify({
+            category_id: document.getElementById('dishCat').value,
+            name: document.getElementById('dishName').value,
+            description: document.getElementById('dishDesc').value,
+            price_inr: Number(document.getElementById('dishPrice').value),
+            is_veg: Number(document.getElementById('dishVeg').value),
+            image_url,
+          }),
         });
-        const media = await api('/media', { method: 'POST', body: JSON.stringify({ mime_type: file.type || 'image/jpeg', data_base64: b64 }) });
-        image_url = media.url;
+        e.target.reset();
+        await loadMenu();
+      } catch (ex) {
+        alert(ex.message);
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Add Dish'; }
       }
-      await api('/menu', {
-        method: 'POST',
-        body: JSON.stringify({
-          category_id: document.getElementById('dishCat').value,
-          name: document.getElementById('dishName').value,
-          description: document.getElementById('dishDesc').value,
-          price_inr: Number(document.getElementById('dishPrice').value),
-          is_veg: Number(document.getElementById('dishVeg').value),
-          image_url,
-        }),
-      });
-      e.target.reset();
-      loadMenu();
     };
 
+    function useBrowserLocation() {
+      if (!navigator.geolocation) return alert('Geolocation not supported in this browser');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById('setLat').value = pos.coords.latitude.toFixed(6);
+          document.getElementById('setLng').value = pos.coords.longitude.toFixed(6);
+        },
+        (err) => alert('Could not get location: ' + err.message),
+        { enableHighAccuracy: true }
+      );
+    }
+
     async function toggleOpen() {
-      await api('/kitchen/settings', { method: 'PATCH', body: JSON.stringify({ is_open: settings.is_open ? 0 : 1 }) });
-      loadMenu();
+      const next = settings.is_open ? 0 : 1;
+      settings.is_open = next;
+      document.getElementById('openBadge').textContent = next ? 'Open' : 'Closed';
+      await api('/kitchen/settings', { method: 'PATCH', body: JSON.stringify({ is_open: next }) });
     }
 
     document.getElementById('settingsForm').onsubmit = async (e) => {
@@ -289,7 +368,9 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       await api('/kitchen/settings', {
         method: 'PATCH',
         body: JSON.stringify({
-          open_hours_text: document.getElementById('setHours').value,
+          area_name: document.getElementById('setArea').value,
+          kitchen_lat: Number(document.getElementById('setLat').value),
+          kitchen_lng: Number(document.getElementById('setLng').value),
           min_order_inr: Number(document.getElementById('setMin').value),
           delivery_fee_inr: Number(document.getElementById('setFee').value),
           free_delivery_above_inr: Number(document.getElementById('setFree').value),
@@ -297,7 +378,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
           kitchen_phone: document.getElementById('setPhone').value,
         }),
       });
-      alert('Settings saved!');
+      alert('Settings & Kitchen Base Location saved!');
       loadMenu();
     };
 
