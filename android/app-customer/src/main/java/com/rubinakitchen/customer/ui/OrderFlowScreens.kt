@@ -378,9 +378,15 @@ fun CheckoutScreen(
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 8.dp) {
                 Box(modifier = Modifier.padding(16.dp)) {
                     RubinaPrimaryButton(
-                        text = if (ui.loading) "Placing Order..." else "Place Order · ₹${ui.cartTotal} (COD)",
-                        onClick = onPlaceOrder,
-                        enabled = !ui.loading && ui.selectedAddress != null && ui.cart.isNotEmpty(),
+                        text = when {
+                            ui.loading -> "Placing Order..."
+                            ui.selectedAddress == null -> "Select Delivery Address"
+                            else -> "Place Order · ₹${ui.cartTotal} (COD)"
+                        },
+                        onClick = {
+                            if (ui.selectedAddress == null) onChangeAddress() else onPlaceOrder()
+                        },
+                        enabled = !ui.loading && ui.cart.isNotEmpty(),
                     )
                 }
             }

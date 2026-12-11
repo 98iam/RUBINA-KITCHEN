@@ -15,3 +15,5 @@ the app is very laggy and the iamges of the items are laso not seen i have added
 and the oerpations in the admin dashbaord is very delayed liek when i click the out of stock and lags and happens after 2 to 3 mintues like there is so issue of it 
 okay images are seen right now 
 also the adress of the home i mean where the food is ready we have to keep that as a base and based on that location wehave to decide the our kilomiteres what are you doing 
+i am not able to order check it why i seletecte the 2 itmes for this and not able to order 
+even in the login it is not asking for the permission of locaiton and i don't understand about the notificaiton is coming or not fix that also and the mobile number is not also being confirmed how 
