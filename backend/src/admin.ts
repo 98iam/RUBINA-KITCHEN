@@ -46,6 +46,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       <div class="flex items-center gap-2">
         <button onclick="switchTab('orders')" id="tabBtnOrders" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#00652C] text-white">Orders</button>
         <button onclick="switchTab('menu')" id="tabBtnMenu" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#F0F3EE]">Menu</button>
+        <button onclick="switchTab('customers')" id="tabBtnCustomers" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#F0F3EE]">Customers</button>
         <button onclick="switchTab('settings')" id="tabBtnSettings" class="px-4 py-2 rounded-xl text-sm font-semibold bg-[#F0F3EE]">Settings</button>
         <button onclick="logout()" class="px-3 py-2 rounded-xl text-sm font-semibold bg-[#FFDAD6] text-[#93000B]">Logout</button>
       </div>
@@ -80,6 +81,15 @@ export const ADMIN_HTML = `<!DOCTYPE html>
         </form>
       </div>
       <div id="menuList" class="grid md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- CUSTOMERS -->
+    <section id="tabCustomers" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Signed-Up Customers</h2>
+        <button onclick="loadCustomers()" class="text-sm font-semibold text-[#00652C] underline">Refresh</button>
+      </div>
+      <div id="customersList" class="grid md:grid-cols-2 gap-4"></div>
     </section>
 
     <!-- SETTINGS -->
@@ -177,17 +187,53 @@ export const ADMIN_HTML = `<!DOCTYPE html>
     }
 
     function switchTab(name) {
-      ['orders', 'menu', 'settings'].forEach(t => {
+      ['orders', 'menu', 'customers', 'settings'].forEach(t => {
         document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== name);
         const btn = document.getElementById('tabBtn' + t[0].toUpperCase() + t.slice(1));
         btn.className = t === name
           ? 'px-4 py-2 rounded-xl text-sm font-semibold bg-[#00652C] text-white'
           : 'px-4 py-2 rounded-xl text-sm font-semibold bg-[#F0F3EE]';
       });
+      if (name === 'customers') loadCustomers();
     }
 
     async function loadAll() {
-      await Promise.all([loadOrders(), loadMenu()]);
+      await Promise.all([loadOrders(), loadMenu(), loadCustomers()]);
+    }
+
+    async function loadCustomers() {
+      const { customers } = await api('/kitchen/customers');
+      const el = document.getElementById('customersList');
+      if (!customers.length) {
+        el.innerHTML = '<p class="text-sm text-[#3F493F]">No customers signed up yet.</p>';
+        return;
+      }
+      el.innerHTML = customers.map(c => \`
+        <div class="bg-white rounded-2xl p-4 border border-[#C5CFC3] space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="font-semibold text-sm">\${c.name}</span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-[#D8F3E1] text-[#003916]">\${c.order_count} order(s)</span>
+          </div>
+          <div class="mono text-xs text-[#3F493F]">\${c.phone} · Joined \${(c.created_at || '').slice(0, 10)}</div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="quickResetPwd('\${c.phone}')" class="text-xs px-2.5 py-1 rounded-lg border border-[#00652C] text-[#00652C] font-semibold">Reset Password</button>
+            <button onclick="deleteCustomer('\${c.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-[#FFDAD6] text-[#93000B] font-semibold">Delete</button>
+          </div>
+        </div>
+      \`).join('');
+    }
+
+    async function quickResetPwd(phone) {
+      const pwd = prompt('New password for ' + phone + ' (min 6 chars):');
+      if (!pwd || pwd.length < 6) return;
+      await api('/kitchen/reset-customer-password', { method: 'POST', body: JSON.stringify({ phone, new_password: pwd }) });
+      alert('Password updated for ' + phone);
+    }
+
+    async function deleteCustomer(id) {
+      if (!confirm('Delete this customer account?')) return;
+      await api('/kitchen/customers/' + id, { method: 'DELETE' });
+      loadCustomers();
     }
 
     async function loadOrders() {
@@ -317,7 +363,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       const submitBtn = e.target.querySelector('button[type="submit"]');
       if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Adding...'; }
       try {
-        let image_url = 'https://lh3.googleusercontent.com/aida/ALJJyrCSOlIIHZKNTmIUFULofJzvDddhw9tHYhbvW6smUGvlwkxIUAh09db95teHWqP7su4-QRUdASwS3EoMkdyXgJ10E0hF_88DPNeGJixbV45_Q4ubrTr_dKQ23FJrOGbwyFrCu5PVmRv8Sw_fJUdTzRPpHmRpSiF7mZ7yvjuAv25d-JOTvTqKmw-6Znj6VGKur_ytgX0IBlLJ3adAS-FtRYrwQnrPpA_AYp8IGnLTVIMiFWiKMSXfpUjMxvFAJDg';
+        let image_url = 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=600&q=80';
         const file = document.getElementById('dishFile').files[0];
         if (file) {
           const b64 = await compressImageToBase64(file);

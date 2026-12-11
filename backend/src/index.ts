@@ -169,6 +169,24 @@ app.post('/kitchen/reset-customer-password', requireAuth, requireKitchen, async 
   return c.json({ ok: true });
 });
 
+app.get('/kitchen/customers', requireAuth, requireKitchen, async (c) => {
+  const rows = await c.env.DB.prepare(
+    `SELECT u.id, u.name, u.phone, u.created_at, COUNT(o.id) AS order_count
+     FROM users u
+     LEFT JOIN orders o ON o.customer_id = u.id
+     WHERE u.role = 'customer'
+     GROUP BY u.id
+     ORDER BY u.created_at DESC`
+  ).all();
+  return c.json({ customers: rows.results });
+});
+
+app.delete('/kitchen/customers/:id', requireAuth, requireKitchen, async (c) => {
+  const id = c.req.param('id');
+  await c.env.DB.prepare("DELETE FROM users WHERE id = ? AND role = 'customer'").bind(id).run();
+  return c.json({ ok: true });
+});
+
 // -------------------- KITCHEN SETTINGS --------------------
 app.get('/kitchen/settings', async (c) => {
   const settings = await c.env.DB.prepare('SELECT * FROM kitchen_settings WHERE id = 1').first();

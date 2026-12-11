@@ -141,19 +141,19 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 "Ghar jaisa khana",
                 "Fresh Home-Cooked Food",
                 "Wholesome Indian meals cooked fresh in one trusted kitchen with pure spices and zero shortcuts.",
-                "https://lh3.googleusercontent.com/aida/ALJJyrA40gl5ZcfdDVwTHLoikC2Vtbb3EZhbOXI6aNQ44YS_VHWzaT6b9PDo0bQTJW1cLM0_BbVywuTBqQeUX5ouFRwQXgiXwoC4BG5Pr70Q_hvFxoTQHCPS9uJDIgpFYl--EVccGYA3xD_hqHCxLUcubZItg0zQARQZLVRJEC2sAs5BgqJRld-3VQ-Y501w4_C22ysi4HYuPQKpRfVqzqTZ6js_HxuwZU4wyyD6K5SbJc96aK81Ef3yTuNMI2V2donWxSI",
+                "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=600&q=80",
             ),
             SlideData(
                 "Cash on Delivery",
                 "Easy Ordering, Pay at Door",
                 "Browse daily specials, customize your spice level or extra rotis, and pay cash when your meal arrives.",
-                "https://lh3.googleusercontent.com/aida/ALJJyrBKwcnsc0rzfVvkYO86lIQYNOV_xG8GZWACCZP5SZAv2uNVXPq1EmcpzhOyev_Q6ASh3_8ViFwQZDGCwRMxKfeVZkuGgNVJlT1Z4Ln-XzIPH5V9PIGhHLh4Bv3sCeY9N85tK-3s57ip_Q7A1501TbgQR6GH4ApMMieERsxb7jlrlp1fvbhpwB0777XP8_GqOHtK2E95t570IzHhXQh26dyIFbMxcmv06UIJNbvYmzPlFuEwo9eWTNqkbpLbh720M4S2dnM",
+                "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=600&q=80",
             ),
             SlideData(
                 "Live Updates",
                 "Live Delivery Tracking",
                 "Follow every step from kitchen prep to doorstep arrival with real-time rider location and ETA.",
-                "https://lh3.googleusercontent.com/aida/ALJJyrCUlcA79vjBaHgPMiBJPEhYs6n3XR5IThbapPUQS3Ta2MeTw6MCf8X7-EabEkKsrSMuVvPliuWcjjyo4sBb-mP9WClCOzpNBT8YDYgITi0jU5pR9J3xJS0dE_8bQoOVdh7402JV2xMJ9DX_H55pyRU2y8mYzmiBrxckv8nV5IEYd3zUcy54QoE1qzw6FMxNx3Udb_D4sDQpQ2rw2NdM3JFb6MP5fgq_dhM7n0I1msFwHgyuUtVBz2_BLoyYY134zpIyIwo",
+                "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=600&q=80",
             ),
         )
     }
