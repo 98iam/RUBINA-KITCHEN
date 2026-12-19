@@ -13,7 +13,7 @@ export const APP_RELEASES: Record<'customer' | 'kitchen', AppRelease> = {
     versionName: '1.1.0',
     apkUrl:
       'https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.1.0/RUBINA-KITCHEN-Customer.apk',
-    sha256: 'b68191e7a3f499efcd0955ef9da1fdc06ad5b99c7f8971a89d755b05a43a1c90',
+    sha256: '37dcc5cb247adb6d00e8c9472967efd5ad61838662894e0028d79f9f7ed6030a',
     sizeBytes: 15777733,
     notes: 'Bug fixes and improvements',
   },
@@ -22,7 +22,7 @@ export const APP_RELEASES: Record<'customer' | 'kitchen', AppRelease> = {
     versionName: '1.1.0',
     apkUrl:
       'https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.1.0/RUBINA-KITCHEN-Partner.apk',
-    sha256: '5b09489117aebb599b166ddcbedc10ec6c6a12e94a91442c998053132bbfc876',
+    sha256: '4e3cd3810580c693e268091581e3d11c6813ea1b562dbb265dfb76da21ba5d21',
     sizeBytes: 14024773,
     notes: 'Bug fixes and improvements',
   },
