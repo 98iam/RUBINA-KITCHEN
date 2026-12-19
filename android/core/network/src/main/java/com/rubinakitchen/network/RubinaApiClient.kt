@@ -7,6 +7,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -27,6 +28,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 private data class ErrorBody(val error: String = "Request failed")
@@ -80,11 +84,14 @@ class RubinaApiClient(private val sessionStore: SessionStore) {
         return res
     }
 
-    suspend fun login(phone: String, password: String): AuthResponse {
+    suspend fun login(phone: String, password: String, allowedRoles: Set<String>? = null): AuthResponse {
         val res = client.post("$baseUrl/auth/login") {
             contentType(ContentType.Application.Json)
             setBody(mapOf("phone" to phone, "password" to password))
         }.unwrap<AuthResponse>()
+        if (allowedRoles != null && res.user.role !in allowedRoles) {
+            throw IllegalStateException("This account is not authorized for this app")
+        }
         sessionStore.saveAuth(res.token, res.user)
         return res
     }
@@ -115,7 +122,7 @@ class RubinaApiClient(private val sessionStore: SessionStore) {
                 header(HttpHeaders.Authorization, token)
                 contentType(ContentType.Application.Json)
                 setBody(mapOf("token" to fcmToken, "app_type" to appType))
-            }
+            }.unwrap<Map<String, JsonElement>>()
         }
     }
 
@@ -131,8 +138,10 @@ class RubinaApiClient(private val sessionStore: SessionStore) {
         val token = authHeader() ?: return
         if (add) {
             client.post("$baseUrl/favorites/$itemId") { header(HttpHeaders.Authorization, token) }
+                .unwrap<Map<String, JsonElement>>()
         } else {
             client.delete("$baseUrl/favorites/$itemId") { header(HttpHeaders.Authorization, token) }
+                .unwrap<Map<String, JsonElement>>()
         }
     }
 
@@ -190,6 +199,7 @@ class RubinaApiClient(private val sessionStore: SessionStore) {
     suspend fun deleteAddress(id: String) {
         val token = authHeader() ?: return
         client.delete("$baseUrl/addresses/$id") { header(HttpHeaders.Authorization, token) }
+            .unwrap<Map<String, JsonElement>>()
     }
 
     // Orders
@@ -252,7 +262,7 @@ class RubinaApiClient(private val sessionStore: SessionStore) {
                 header(HttpHeaders.Authorization, token)
                 contentType(ContentType.Application.Json)
                 setBody(LocationReq(lat, lng, etaMins))
-            }
+            }.unwrap<Map<String, JsonElement>>()
         }
     }
 
@@ -297,31 +307,39 @@ class RubinaApiClient(private val sessionStore: SessionStore) {
         client.patch("$baseUrl/menu/$id") {
             header(HttpHeaders.Authorization, token)
             contentType(ContentType.Application.Json)
-            setBody(mapOf("in_stock" to inStock.toString(), "stock_note" to stockNote))
-        }
+            setBody(
+                JsonObject(
+                    mapOf(
+                        "in_stock" to JsonPrimitive(inStock),
+                        "stock_note" to JsonPrimitive(stockNote),
+                    )
+                )
+            )
+        }.unwrap<Map<String, JsonElement>>()
     }
 
-    suspend fun updateMenuItem(id: String, fields: Map<String, kotlinx.serialization.json.JsonPrimitive>) {
+    suspend fun updateMenuItem(id: String, fields: Map<String, JsonPrimitive>) {
         val token = authHeader() ?: error("Not logged in")
         client.patch("$baseUrl/menu/$id") {
             header(HttpHeaders.Authorization, token)
             contentType(ContentType.Application.Json)
             setBody(fields)
-        }
+        }.unwrap<Map<String, JsonElement>>()
     }
 
     suspend fun deleteMenuItem(id: String) {
         val token = authHeader() ?: error("Not logged in")
         client.delete("$baseUrl/menu/$id") { header(HttpHeaders.Authorization, token) }
+            .unwrap<Map<String, JsonElement>>()
     }
 
-    suspend fun updateKitchenSettings(fields: Map<String, kotlinx.serialization.json.JsonPrimitive>) {
+    suspend fun updateKitchenSettings(fields: Map<String, JsonPrimitive>) {
         val token = authHeader() ?: error("Not logged in")
         client.patch("$baseUrl/kitchen/settings") {
             header(HttpHeaders.Authorization, token)
             contentType(ContentType.Application.Json)
             setBody(fields)
-        }
+        }.unwrap<Map<String, JsonElement>>()
     }
 
     suspend fun resetCustomerPassword(phone: String, newPassword: String) {
@@ -334,7 +352,14 @@ class RubinaApiClient(private val sessionStore: SessionStore) {
     }
 
     fun observeRoom(path: String): Flow<WsEventDto> = flow {
-        client.webSocket("$wsBaseUrl$path") {
+        val token = sessionStore.getToken()
+        val authedPath = if (!token.isNullOrBlank()) {
+            val sep = if (path.contains('?')) '&' else '?'
+            "$path${sep}token=${URLEncoder.encode(token, "UTF-8")}"
+        } else {
+            path
+        }
+        client.webSocket("$wsBaseUrl$authedPath") {
             for (frame in incoming) {
                 if (frame is Frame.Text) {
                     val txt = frame.readText()

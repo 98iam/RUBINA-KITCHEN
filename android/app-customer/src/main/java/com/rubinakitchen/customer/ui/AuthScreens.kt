@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,9 +79,10 @@ fun SplashScreen(
     onToggleDark: () -> Unit,
     onFinished: () -> Unit,
 ) {
+    val currentOnFinished by rememberUpdatedState(onFinished)
     LaunchedEffect(Unit) {
         delay(1200)
-        onFinished()
+        currentOnFinished()
     }
     val rubina = MaterialTheme.rubina
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->

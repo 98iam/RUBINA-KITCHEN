@@ -2,6 +2,7 @@ package com.rubinakitchen.customer.ui
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,9 +59,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -80,6 +83,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.google.android.gms.location.LocationServices
@@ -138,7 +144,7 @@ fun ItemDetailsScreen(
     item: MenuItemDto,
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
-    onAddToCart: (Int, String, List<AddOnDto>) -> Unit,
+    onAddToCart: (Int, String, List<AddOnDto>, String) -> Unit,
 ) {
     val rubina = MaterialTheme.rubina
     val ctx = LocalContext.current
@@ -169,7 +175,7 @@ fun ItemDetailsScreen(
                     )
                     RubinaPrimaryButton(
                         text = if (inStock) "Add to cart · ₹$totalPrice" else "Sold out today",
-                        onClick = { onAddToCart(qty, spice, chosenAddOns) },
+                        onClick = { onAddToCart(qty, spice, chosenAddOns, instructions) },
                         enabled = inStock,
                         modifier = Modifier.weight(1f),
                         icon = if (inStock) Icons.Default.ShoppingBag else null,
@@ -585,6 +591,10 @@ fun CartScreen(
                                             append(" · ")
                                             append(entry.selectedAddOns.joinToString(", ") { it.name })
                                         }
+                                        if (entry.instructions.isNotBlank()) {
+                                            append(" · Note: ")
+                                            append(entry.instructions)
+                                        }
                                     }
                                     Text(
                                         meta,
@@ -825,6 +835,14 @@ fun CheckoutScreen(
                             label = "${entry.quantity}× ${entry.item.name}",
                             value = "₹${entry.lineTotal}",
                         )
+                        if (entry.instructions.isNotBlank()) {
+                            Text(
+                                text = "Note: ${entry.instructions}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = rubina.inkMuted,
+                                modifier = Modifier.padding(bottom = 2.dp),
+                            )
+                        }
                     }
                     SummaryRow(
                         label = "Delivery charge",
@@ -903,6 +921,10 @@ fun AddressesScreen(
     var pinLat by remember { mutableDoubleStateOf(ui.settings.kitchenLat) }
     var pinLng by remember { mutableDoubleStateOf(ui.settings.kitchenLng) }
     var hasPin by remember { mutableStateOf(false) }
+    var mapCenterTrigger by remember { mutableIntStateOf(0) }
+    var appliedCenterTrigger by remember { mutableIntStateOf(0) }
+    var mapViewRef by remember { mutableStateOf<MapView?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     val fused = remember { LocationServices.getFusedLocationProviderClient(context) }
     fun fetchCurrentLocation() {
@@ -911,12 +933,14 @@ fun AddressesScreen(
                 pinLat = loc.latitude
                 pinLng = loc.longitude
                 hasPin = true
+                mapCenterTrigger++
             } else {
                 fused.lastLocation.addOnSuccessListener { last ->
                     if (last != null) {
                         pinLat = last.latitude
                         pinLng = last.longitude
                         hasPin = true
+                        mapCenterTrigger++
                     }
                 }
             }
@@ -1053,6 +1077,10 @@ fun AddressesScreen(
                         AndroidView(
                             modifier = Modifier.fillMaxSize(),
                             factory = { ctx ->
+                                Configuration.getInstance().load(
+                                    ctx.applicationContext,
+                                    ctx.getSharedPreferences("osmdroid", Context.MODE_PRIVATE),
+                                )
                                 Configuration.getInstance().userAgentValue = "RUBINA-KITCHEN/1.0 (${ctx.packageName})"
                                 MapView(ctx).apply {
                                     setTileSource(TileSourceFactory.MAPNIK)
@@ -1076,14 +1104,35 @@ fun AddressesScreen(
 
                                         override fun longPressHelper(p: GeoPoint): Boolean = false
                                     }))
+                                    mapViewRef = this
                                 }
                             },
                             update = { map ->
-                                map.controller.setCenter(GeoPoint(pinLat, pinLng))
-                                (map.overlays.firstOrNull() as? Marker)?.position = GeoPoint(pinLat, pinLng)
+                                val point = GeoPoint(pinLat, pinLng)
+                                if (mapCenterTrigger != appliedCenterTrigger) {
+                                    map.controller.setCenter(point)
+                                    appliedCenterTrigger = mapCenterTrigger
+                                }
+                                (map.overlays.firstOrNull() as? Marker)?.position = point
                                 map.invalidate()
                             },
                         )
+                        DisposableEffect(lifecycleOwner, mapViewRef) {
+                            val map = mapViewRef
+                            val observer = LifecycleEventObserver { _, event ->
+                                when (event) {
+                                    Lifecycle.Event.ON_RESUME -> map?.onResume()
+                                    Lifecycle.Event.ON_PAUSE -> map?.onPause()
+                                    else -> Unit
+                                }
+                            }
+                            lifecycleOwner.lifecycle.addObserver(observer)
+                            onDispose {
+                                lifecycleOwner.lifecycle.removeObserver(observer)
+                                map?.onDetach()
+                                if (mapViewRef === map) mapViewRef = null
+                            }
+                        }
                     }
 
                     Row(
@@ -1544,6 +1593,7 @@ fun OrderTrackingScreen(
                         }
                         Surface(
                             onClick = { onCallRider(order.riderPhone) },
+                            enabled = order.riderPhone.isNotBlank(),
                             shape = CircleShape,
                             color = rubina.forest,
                             contentColor = MaterialTheme.colorScheme.onSecondary,

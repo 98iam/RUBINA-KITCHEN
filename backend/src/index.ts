@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { ADMIN_HTML } from './admin';
-import { hashPassword, optionalAuth, requireAuth, requireKitchen, signJwt, verifyPassword } from './auth';
+import { hashPassword, optionalAuth, requireAuth, requireKitchen, signJwt, verifyJwt, verifyPassword } from './auth';
 import { sendPushNotification } from './fcm';
 import { AuthUser, Env } from './types';
 
@@ -95,16 +95,20 @@ app.post('/auth/login', async (c) => {
     return c.json({ error: 'Phone and password are required' }, 400);
   }
 
-  // Bootstrap default kitchen owner if no kitchen user exists yet and default credentials are used
-  const kitchenExists = await c.env.DB.prepare("SELECT id FROM users WHERE role = 'kitchen' LIMIT 1").first();
-  if (!kitchenExists && phone === '+919876543210' && password === 'rubina123') {
-    const kId = 'usr_kitchen_owner';
-    const hash = await hashPassword('rubina123');
-    await c.env.DB.prepare(
-      'INSERT OR IGNORE INTO users (id, name, phone, password_hash, role) VALUES (?, ?, ?, ?, ?)'
-    )
-      .bind(kId, 'Rubina Kitchen', '+919876543210', hash, 'kitchen')
-      .run();
+  // Bootstrap default kitchen owner only when no kitchen user exists yet and env secrets are configured
+  const bootstrapPhone = c.env.KITCHEN_BOOTSTRAP_PHONE ? normalizePhone(c.env.KITCHEN_BOOTSTRAP_PHONE) : '';
+  const bootstrapPassword = c.env.KITCHEN_BOOTSTRAP_PASSWORD || '';
+  if (bootstrapPhone && bootstrapPassword) {
+    const kitchenExists = await c.env.DB.prepare("SELECT id FROM users WHERE role = 'kitchen' LIMIT 1").first();
+    if (!kitchenExists && phone === bootstrapPhone && password === bootstrapPassword) {
+      const kId = 'usr_kitchen_owner';
+      const hash = await hashPassword(bootstrapPassword);
+      await c.env.DB.prepare(
+        'INSERT OR IGNORE INTO users (id, name, phone, password_hash, role) VALUES (?, ?, ?, ?, ?)'
+      )
+        .bind(kId, 'Rubina Kitchen', bootstrapPhone, hash, 'kitchen')
+        .run();
+    }
   }
 
   const row = await c.env.DB.prepare(
@@ -201,14 +205,27 @@ app.patch('/auth/me', requireAuth, async (c) => {
 
 app.post('/auth/fcm-token', requireAuth, async (c) => {
   const u = c.get('user')!;
-  const body = await c.req.json<{ token?: string; app_type?: 'customer' | 'kitchen' }>();
+  let body: { token?: string; app_type?: string };
+  try {
+    body = await c.req.json<{ token?: string; app_type?: string }>();
+  } catch {
+    return c.json({ error: 'Invalid JSON body' }, 400);
+  }
   if (!body.token) return c.json({ error: 'token is required' }, 400);
-  const appType = body.app_type || (u.role === 'customer' ? 'customer' : 'kitchen');
+  const derivedAppType: 'customer' | 'kitchen' = u.role === 'customer' ? 'customer' : 'kitchen';
+  if (body.app_type !== undefined) {
+    if (body.app_type !== 'customer' && body.app_type !== 'kitchen') {
+      return c.json({ error: 'app_type must be customer or kitchen' }, 400);
+    }
+    if (body.app_type !== derivedAppType) {
+      return c.json({ error: 'app_type does not match authenticated user role' }, 403);
+    }
+  }
   await c.env.DB.prepare('DELETE FROM fcm_tokens WHERE user_id = ? AND app_type = ?')
-    .bind(u.sub, appType)
+    .bind(u.sub, derivedAppType)
     .run();
   await c.env.DB.prepare('INSERT INTO fcm_tokens (id, user_id, token, app_type) VALUES (?, ?, ?, ?)')
-    .bind(`fcm_${crypto.randomUUID()}`, u.sub, body.token, appType)
+    .bind(`fcm_${crypto.randomUUID()}`, u.sub, body.token, derivedAppType)
     .run();
   return c.json({ ok: true });
 });
@@ -439,11 +456,27 @@ app.delete('/offers/:id', requireAuth, requireKitchen, async (c) => {
 });
 
 // Media upload (stored in D1 so zero R2 billing/card is required)
+const ALLOWED_MEDIA_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const MAX_MEDIA_BASE64_LENGTH = 950_000; // ~700 KB decoded, safely within D1 1 MB row limit
+
 app.post('/media', requireAuth, requireKitchen, async (c) => {
-  const body = await c.req.json<{ mime_type?: string; data_base64?: string }>();
-  if (!body.data_base64) return c.json({ error: 'data_base64 is required' }, 400);
+  let body: { mime_type?: string; data_base64?: string };
+  try {
+    body = await c.req.json<{ mime_type?: string; data_base64?: string }>();
+  } catch {
+    return c.json({ error: 'Invalid JSON body' }, 400);
+  }
+  if (!body.data_base64 || typeof body.data_base64 !== 'string') {
+    return c.json({ error: 'data_base64 is required' }, 400);
+  }
+  const mime = (body.mime_type || 'image/jpeg').trim().toLowerCase();
+  if (!ALLOWED_MEDIA_MIME_TYPES.has(mime)) {
+    return c.json({ error: 'Unsupported mime_type. Allowed: image/jpeg, image/png, image/webp' }, 400);
+  }
+  if (body.data_base64.length > MAX_MEDIA_BASE64_LENGTH) {
+    return c.json({ error: 'Image is too large (max ~700 KB)' }, 413);
+  }
   const id = `img_${crypto.randomUUID().slice(0, 12)}`;
-  const mime = body.mime_type || 'image/jpeg';
   await c.env.DB.prepare('INSERT INTO media (id, mime_type, data_base64) VALUES (?, ?, ?)')
     .bind(id, mime, body.data_base64)
     .run();
@@ -456,13 +489,19 @@ app.get('/media/:id', async (c) => {
     .bind(c.req.param('id'))
     .first<{ mime_type: string; data_base64: string }>();
   if (!row) return c.notFound();
-  const bin = atob(row.data_base64);
+  let bin: string;
+  try {
+    bin = atob(row.data_base64);
+  } catch {
+    return c.json({ error: 'Corrupt media data' }, 500);
+  }
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Response(bytes, {
     headers: {
       'Content-Type': row.mime_type,
       'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
     },
   });
 });
@@ -552,7 +591,7 @@ app.delete('/addresses/:id', requireAuth, async (c) => {
 // -------------------- ORDERS --------------------
 app.post('/orders', requireAuth, async (c) => {
   const u = c.get('user')!;
-  const b = await c.req.json<{
+  let b: {
     address_snapshot: string;
     lat?: number;
     lng?: number;
@@ -564,7 +603,12 @@ app.post('/orders', requireAuth, async (c) => {
       spice_level?: string;
       addon_ids?: string[];
     }>;
-  }>();
+  };
+  try {
+    b = await c.req.json();
+  } catch {
+    return c.json({ error: 'Invalid JSON body' }, 400);
+  }
 
   if (!b.items?.length || !b.address_snapshot) {
     return c.json({ error: 'address_snapshot and items are required' }, 400);
@@ -607,6 +651,10 @@ app.post('/orders', requireAuth, async (c) => {
   }> = [];
 
   for (const reqItem of b.items) {
+    if (!Number.isInteger(reqItem.quantity) || reqItem.quantity < 1 || reqItem.quantity > 20) {
+      return c.json({ error: 'Item quantity must be an integer between 1 and 20' }, 400);
+    }
+
     const dbItem = await c.env.DB.prepare('SELECT id, name, price_inr, in_stock FROM menu_items WHERE id = ?')
       .bind(reqItem.menu_item_id)
       .first<{ id: string; name: string; price_inr: number; in_stock: number }>();
@@ -617,8 +665,8 @@ app.post('/orders', requireAuth, async (c) => {
     const chosenAddons: Array<{ id: string; name: string; price_inr: number }> = [];
     if (reqItem.addon_ids?.length) {
       for (const aId of reqItem.addon_ids) {
-        const addon = await c.env.DB.prepare('SELECT id, name, price_inr FROM add_ons WHERE id = ?')
-          .bind(aId)
+        const addon = await c.env.DB.prepare('SELECT id, name, price_inr FROM add_ons WHERE id = ? AND menu_item_id = ?')
+          .bind(aId, dbItem.id)
           .first<{ id: string; name: string; price_inr: number }>();
         if (addon) {
           addonsTotal += addon.price_inr;
@@ -648,6 +696,9 @@ app.post('/orders', requireAuth, async (c) => {
       ? 0
       : settings.delivery_fee_inr;
   const total = subtotal + deliveryFee;
+  if (total <= 0) {
+    return c.json({ error: 'Invalid order total' }, 400);
+  }
 
   const orderId = `ord_${crypto.randomUUID().slice(0, 10)}`;
   const codeNum = Math.floor(1000 + Math.random() * 9000);
@@ -844,12 +895,42 @@ app.post('/orders/:id/location', requireAuth, requireKitchen, async (c) => {
 });
 
 // -------------------- WEBSOCKETS --------------------
+function extractWsToken(c: { req: { header: (name: string) => string | undefined; query: (name: string) => string | undefined } }): string | null {
+  const authHeader = c.req.header('Authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    const t = authHeader.slice(7).trim();
+    if (t) return t;
+  }
+  const qToken = c.req.query('token')?.trim();
+  return qToken || null;
+}
+
 app.get('/ws/orders/:id', async (c) => {
-  const id = c.env.ORDER_TRACKER.idFromName(c.req.param('id')!);
+  const token = extractWsToken(c);
+  if (!token) return c.json({ error: 'Unauthorized' }, 401);
+  const user = await verifyJwt(token, c.env);
+  if (!user) return c.json({ error: 'Invalid or expired token' }, 401);
+
+  const orderId = c.req.param('id')!;
+  const order = await c.env.DB.prepare('SELECT customer_id FROM orders WHERE id = ?')
+    .bind(orderId)
+    .first<{ customer_id: string }>();
+  if (!order) return c.json({ error: 'Order not found' }, 404);
+  if (user.role !== 'kitchen' && order.customer_id !== user.sub) {
+    return c.json({ error: 'Forbidden' }, 403);
+  }
+
+  const id = c.env.ORDER_TRACKER.idFromName(orderId);
   return c.env.ORDER_TRACKER.get(id).fetch(c.req.raw);
 });
 
 app.get('/ws/kitchen', async (c) => {
+  const token = extractWsToken(c);
+  if (!token) return c.json({ error: 'Unauthorized' }, 401);
+  const user = await verifyJwt(token, c.env);
+  if (!user) return c.json({ error: 'Invalid or expired token' }, 401);
+  if (user.role !== 'kitchen') return c.json({ error: 'Kitchen role required' }, 403);
+
   const id = c.env.ORDER_TRACKER.idFromName('kitchen');
   return c.env.ORDER_TRACKER.get(id).fetch(c.req.raw);
 });

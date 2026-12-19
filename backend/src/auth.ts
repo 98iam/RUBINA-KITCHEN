@@ -1,10 +1,12 @@
 import { Context, Next } from 'hono';
 import { AuthUser, Env } from './types';
 
-const DEFAULT_DEV_SECRET = 'rubina-kitchen-dev-secret-change-in-prod';
-
 function getSecret(env: Env): string {
-  return env.JWT_SECRET || DEFAULT_DEV_SECRET;
+  const secret = env.JWT_SECRET?.trim();
+  if (!secret) {
+    throw new Error('JWT_SECRET environment secret is not configured');
+  }
+  return secret;
 }
 
 function toBase64Url(bytes: Uint8Array): string {

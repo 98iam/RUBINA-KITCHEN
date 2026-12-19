@@ -32,10 +32,11 @@ data class CartEntry(
     val quantity: Int,
     val spiceLevel: String = "Medium",
     val selectedAddOns: List<AddOnDto> = emptyList(),
+    val instructions: String = "",
 ) {
     val unitPrice: Int get() = item.priceInr + selectedAddOns.sumOf { it.priceInr }
     val lineTotal: Int get() = unitPrice * quantity
-    val key: String get() = "${item.id}_${spiceLevel}_${selectedAddOns.map { it.id }.sorted().joinToString(",")}"
+    val key: String get() = "${item.id}_${spiceLevel}_${selectedAddOns.map { it.id }.sorted().joinToString(",")}_${instructions.trim().lowercase()}"
 }
 
 data class CustomerUiState(
@@ -257,8 +258,14 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun addToCart(item: MenuItemDto, qty: Int = 1, spice: String = "Medium", addOns: List<AddOnDto> = emptyList()) {
-        val newEntry = CartEntry(item, qty, spice, addOns)
+    fun addToCart(
+        item: MenuItemDto,
+        qty: Int = 1,
+        spice: String = "Medium",
+        addOns: List<AddOnDto> = emptyList(),
+        instructions: String = "",
+    ) {
+        val newEntry = CartEntry(item, qty, spice, addOns, instructions.trim())
         _ui.update { state ->
             val existing = state.cart.find { it.key == newEntry.key }
             val updated = if (existing != null) {
@@ -335,6 +342,13 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
             return
         }
         val snapshot = "${addr.label} · ${addr.flatNo}, ${addr.area}${if (addr.pincode.isNotBlank()) " ${addr.pincode}" else ""}"
+        val itemNotes = state.cart
+            .filter { it.instructions.isNotBlank() }
+            .map { "${it.item.name}: ${it.instructions}" }
+        val combinedCookingNote = buildList {
+            if (state.cookingNote.isNotBlank()) add(state.cookingNote.trim())
+            addAll(itemNotes)
+        }.joinToString(" | ")
         viewModelScope.launch {
             _ui.update { it.copy(loading = true, error = null) }
             val req = CreateOrderReq(
@@ -342,7 +356,7 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
                 lat = addr.lat,
                 lng = addr.lng,
                 deliverySlot = "Standard",
-                cookingNote = state.cookingNote,
+                cookingNote = combinedCookingNote,
                 items = state.cart.map {
                     CreateOrderItemReq(
                         menuItemId = it.item.id,

@@ -22,7 +22,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       <form id="loginForm" class="space-y-3">
         <div>
           <label class="block text-xs font-semibold mb-1">Phone</label>
-          <input id="loginPhone" type="tel" value="+919876543210" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2.5 text-sm" required />
+          <input id="loginPhone" type="tel" placeholder="+91 98765 43210" class="w-full rounded-xl border border-[#C5CFC3] px-3 py-2.5 text-sm" required />
         </div>
         <div>
           <label class="block text-xs font-semibold mb-1">Password</label>
@@ -141,6 +141,21 @@ export const ADMIN_HTML = `<!DOCTYPE html>
     let token = localStorage.getItem('rk_admin_token') || '';
     let settings = {};
 
+    function esc(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeImageUrl(value) {
+      const s = String(value ?? '').trim();
+      if (s.startsWith('https://') || s.startsWith('http://') || s.startsWith('/')) return s;
+      return '';
+    }
+
     async function api(path, opts = {}) {
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
       if (token) headers['Authorization'] = 'Bearer ' + token;
@@ -211,17 +226,24 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       el.innerHTML = customers.map(c => \`
         <div class="bg-white rounded-2xl p-4 border border-[#C5CFC3] space-y-2">
           <div class="flex justify-between items-center">
-            <span class="font-semibold text-sm">\${c.name}</span>
-            <span class="text-xs px-2.5 py-0.5 rounded-full bg-[#D8F3E1] text-[#003916]">\${c.order_count} order(s)</span>
+            <span class="font-semibold text-sm">\${esc(c.name)}</span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-[#D8F3E1] text-[#003916]">\${esc(c.order_count)} order(s)</span>
           </div>
-          <div class="mono text-xs text-[#3F493F]">\${c.phone} · Joined \${(c.created_at || '').slice(0, 10)}</div>
+          <div class="mono text-xs text-[#3F493F]">\${esc(c.phone)} · Joined \${esc((c.created_at || '').slice(0, 10))}</div>
           <div class="flex gap-2 pt-1">
-            <button onclick="quickResetPwd('\${c.phone}')" class="text-xs px-2.5 py-1 rounded-lg border border-[#00652C] text-[#00652C] font-semibold">Reset Password</button>
-            <button onclick="deleteCustomer('\${c.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-[#FFDAD6] text-[#93000B] font-semibold">Delete</button>
+            <button data-action="reset-pwd" data-phone="\${esc(c.phone)}" class="text-xs px-2.5 py-1 rounded-lg border border-[#00652C] text-[#00652C] font-semibold">Reset Password</button>
+            <button data-action="delete-customer" data-id="\${esc(c.id)}" class="text-xs px-2.5 py-1 rounded-lg bg-[#FFDAD6] text-[#93000B] font-semibold">Delete</button>
           </div>
         </div>
       \`).join('');
     }
+
+    document.getElementById('customersList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      if (btn.dataset.action === 'reset-pwd') quickResetPwd(btn.dataset.phone);
+      else if (btn.dataset.action === 'delete-customer') deleteCustomer(btn.dataset.id);
+    });
 
     async function quickResetPwd(phone) {
       const pwd = prompt('New password for ' + phone + ' (min 6 chars):');
@@ -246,24 +268,30 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       el.innerHTML = orders.map(o => \`
         <div class="bg-white rounded-2xl p-4 border border-[#C5CFC3] space-y-2">
           <div class="flex justify-between items-center">
-            <span class="mono font-bold">\${o.order_code} · ₹\${o.total_inr} COD</span>
-            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#D8F3E1] text-[#003916]">\${o.status.replace(/_/g, ' ')}</span>
+            <span class="mono font-bold">\${esc(o.order_code)} · ₹\${esc(o.total_inr)} COD</span>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#D8F3E1] text-[#003916]">\${esc(String(o.status || '').replace(/_/g, ' '))}</span>
           </div>
-          <div class="text-sm font-medium">\${o.customer_name} (\${o.customer_phone})</div>
-          <div class="text-xs text-[#3F493F]">\${o.address_snapshot}</div>
-          \${o.cooking_note ? \`<div class="text-xs text-[#00652C]">Note: \${o.cooking_note}</div>\` : ''}
+          <div class="text-sm font-medium">\${esc(o.customer_name)} (\${esc(o.customer_phone)})</div>
+          <div class="text-xs text-[#3F493F]">\${esc(o.address_snapshot)}</div>
+          \${o.cooking_note ? \`<div class="text-xs text-[#00652C]">Note: \${esc(o.cooking_note)}</div>\` : ''}
           <div class="border-t border-[#E8ECE6] pt-2 text-xs space-y-0.5">
-            \${o.items.map(i => \`<div>• \${i.quantity}× \${i.name_snapshot} (\${i.spice_level})</div>\`).join('')}
+            \${(o.items || []).map(i => \`<div>• \${esc(i.quantity)}× \${esc(i.name_snapshot)} (\${esc(i.spice_level)})</div>\`).join('')}
           </div>
           <div class="flex flex-wrap gap-2 pt-2">
-            \${o.status === 'PENDING' ? \`<button onclick="setStatus('\${o.id}','ACCEPTED', this)" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Accept</button><button onclick="setStatus('\${o.id}','CANCELLED', this)" class="px-3 py-1.5 rounded-lg bg-[#FFDAD6] text-[#93000B] text-xs font-semibold">Reject</button>\` : ''}
-            \${o.status === 'ACCEPTED' ? \`<button onclick="setStatus('\${o.id}','PREPARING', this)" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Start Preparing</button>\` : ''}
-            \${o.status === 'PREPARING' ? \`<button onclick="setStatus('\${o.id}','OUT_FOR_DELIVERY', this)" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Out for Delivery</button>\` : ''}
-            \${o.status === 'OUT_FOR_DELIVERY' ? \`<button onclick="setStatus('\${o.id}','DELIVERED', this)" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Mark Delivered</button>\` : ''}
+            \${o.status === 'PENDING' ? \`<button data-action="set-status" data-id="\${esc(o.id)}" data-status="ACCEPTED" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Accept</button><button data-action="set-status" data-id="\${esc(o.id)}" data-status="CANCELLED" class="px-3 py-1.5 rounded-lg bg-[#FFDAD6] text-[#93000B] text-xs font-semibold">Reject</button>\` : ''}
+            \${o.status === 'ACCEPTED' ? \`<button data-action="set-status" data-id="\${esc(o.id)}" data-status="PREPARING" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Start Preparing</button>\` : ''}
+            \${o.status === 'PREPARING' ? \`<button data-action="set-status" data-id="\${esc(o.id)}" data-status="OUT_FOR_DELIVERY" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Out for Delivery</button>\` : ''}
+            \${o.status === 'OUT_FOR_DELIVERY' ? \`<button data-action="set-status" data-id="\${esc(o.id)}" data-status="DELIVERED" class="px-3 py-1.5 rounded-lg bg-[#00652C] text-white text-xs font-semibold">Mark Delivered</button>\` : ''}
           </div>
         </div>
       \`).join('');
     }
+
+    document.getElementById('ordersList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action="set-status"]');
+      if (!btn) return;
+      setStatus(btn.dataset.id, btn.dataset.status, btn);
+    });
 
     async function setStatus(id, status, btn) {
       if (btn) { btn.disabled = true; btn.textContent = 'Updating...'; }
@@ -281,18 +309,25 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       menuItemsCache = items;
       document.getElementById('menuList').innerHTML = items.map(m => \`
         <div class="bg-white rounded-2xl p-4 border border-[#C5CFC3] flex items-center gap-3">
-          <img src="\${m.image_url}" class="w-16 h-16 rounded-xl object-cover" />
+          <img src="\${esc(safeImageUrl(m.image_url))}" class="w-16 h-16 rounded-xl object-cover" />
           <div class="flex-1 min-w-0">
-            <div class="font-semibold text-sm truncate">\${m.name}</div>
-            <div class="text-xs text-[#00652C] font-semibold">₹\${m.price_inr}</div>
+            <div class="font-semibold text-sm truncate">\${esc(m.name)}</div>
+            <div class="text-xs text-[#00652C] font-semibold">₹\${esc(m.price_inr)}</div>
             <div class="flex gap-2 mt-2">
-              <button onclick="toggleStock('\${m.id}', \${m.in_stock ? 0 : 1}, this)" class="text-xs px-2.5 py-1 rounded-lg \${m.in_stock ? 'bg-[#D8F3E1] text-[#003916]' : 'bg-[#FFDAD6] text-[#93000B]'}">\${m.in_stock ? 'In Stock' : 'Out of Stock'}</button>
-              <button onclick="delDish('\${m.id}', this)" class="text-xs px-2.5 py-1 rounded-lg bg-[#F0F3EE] text-[#93000B]">Delete</button>
+              <button data-action="toggle-stock" data-id="\${esc(m.id)}" data-stock="\${m.in_stock ? 0 : 1}" class="text-xs px-2.5 py-1 rounded-lg \${m.in_stock ? 'bg-[#D8F3E1] text-[#003916]' : 'bg-[#FFDAD6] text-[#93000B]'}">\${m.in_stock ? 'In Stock' : 'Out of Stock'}</button>
+              <button data-action="delete-dish" data-id="\${esc(m.id)}" class="text-xs px-2.5 py-1 rounded-lg bg-[#F0F3EE] text-[#93000B]">Delete</button>
             </div>
           </div>
         </div>
       \`).join('');
     }
+
+    document.getElementById('menuList').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      if (btn.dataset.action === 'toggle-stock') toggleStock(btn.dataset.id, Number(btn.dataset.stock), btn);
+      else if (btn.dataset.action === 'delete-dish') delDish(btn.dataset.id, btn);
+    });
 
     async function loadMenu() {
       const data = await api('/menu');
@@ -307,7 +342,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       document.getElementById('setRadius').value = settings.delivery_radius_km;
       document.getElementById('setPhone').value = settings.kitchen_phone;
 
-      document.getElementById('dishCat').innerHTML = data.categories.map(c => \`<option value="\${c.id}">\${c.name}</option>\`).join('');
+      document.getElementById('dishCat').innerHTML = data.categories.map(c => \`<option value="\${esc(c.id)}">\${esc(c.name)}</option>\`).join('');
       renderMenuItems(data.items);
     }
 
@@ -442,8 +477,10 @@ export const ADMIN_HTML = `<!DOCTYPE html>
     };
 
     function connectWs() {
+      if (!token) return;
       try {
-        const ws = new WebSocket(API.replace('https://', 'wss://') + '/ws/kitchen');
+        const wsBase = API.replace(/^http/, 'ws');
+        const ws = new WebSocket(wsBase + '/ws/kitchen?token=' + encodeURIComponent(token));
         ws.onmessage = () => loadOrders();
         ws.onclose = () => setTimeout(connectWs, 4000);
       } catch {}

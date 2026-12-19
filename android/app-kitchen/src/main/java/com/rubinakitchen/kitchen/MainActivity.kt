@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -133,6 +134,21 @@ class MainActivity : ComponentActivity() {
             val darkModeOverride by vm.darkMode.collectAsState()
             val isDark = darkModeOverride ?: isSystemInDarkTheme()
             val snackbar = remember { SnackbarHostState() }
+            val notifPermissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestPermission(),
+            ) {}
+
+            LaunchedEffect(Unit) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    val granted = ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) == PackageManager.PERMISSION_GRANTED
+                    if (!granted) {
+                        notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            }
 
             LaunchedEffect(ui.message, ui.error) {
                 val msg = ui.message ?: ui.error
@@ -143,7 +159,10 @@ class MainActivity : ComponentActivity() {
             }
 
             fun dial(phone: String) {
-                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                if (phone.isBlank()) return
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                }
             }
 
             fun openGoogleMaps(lat: Double?, lng: Double?, address: String) {
@@ -156,7 +175,9 @@ class MainActivity : ComponentActivity() {
                     setPackage("com.google.android.apps.maps")
                 }
                 runCatching { startActivity(intent) }.onFailure {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=${Uri.encode(address)}")))
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://maps.google.com/?q=${Uri.encode(address)}")))
+                    }
                 }
             }
 

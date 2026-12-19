@@ -18,6 +18,7 @@ import com.rubinakitchen.network.OrderDto
 import com.rubinakitchen.network.RubinaApiClient
 import com.rubinakitchen.network.SessionStore
 import com.rubinakitchen.network.UserDto
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.ByteArrayOutputStream
 
@@ -108,23 +110,22 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
     fun login(phone: String, password: String) {
         viewModelScope.launch {
             _ui.update { it.copy(loading = true, error = null) }
-            runCatching { api.login(phone, password) }
-                .onSuccess { res ->
-                    if (res.user.role == "customer") {
-                        session.clearAuth()
-                        _ui.update { it.copy(loading = false, error = "This app is for Kitchen / Rider accounts only.") }
-                    } else {
-                        _ui.update { it.copy(loading = false) }
-                        refreshAll()
-                    }
+            runCatching { api.login(phone, password, allowedRoles = setOf("kitchen", "driver")) }
+                .onSuccess {
+                    _ui.update { it.copy(loading = false) }
                 }
-                .onFailure { e -> _ui.update { it.copy(loading = false, error = e.message) } }
+                .onFailure { e ->
+                    wsJob?.cancel()
+                    gpsJob?.cancel()
+                    _ui.update { it.copy(loading = false, error = e.message) }
+                }
         }
     }
 
     fun logout() {
         wsJob?.cancel()
         gpsJob?.cancel()
+        _ui.value = KitchenUiState()
         viewModelScope.launch { session.clearAuth() }
     }
 
@@ -176,12 +177,15 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
             val next = if (item.isSpecial == 1) 0 else 1
             runCatching { api.updateMenuItem(item.id, mapOf("is_special" to JsonPrimitive(next))) }
                 .onSuccess { refreshMenu() }
+                .onFailure { e -> _ui.update { it.copy(error = e.message ?: "Failed to update special status") } }
         }
     }
 
     fun deleteMenuItem(id: String) {
         viewModelScope.launch {
-            runCatching { api.deleteMenuItem(id) }.onSuccess { refreshMenu() }
+            runCatching { api.deleteMenuItem(id) }
+                .onSuccess { refreshMenu() }
+                .onFailure { e -> _ui.update { it.copy(error = e.message ?: "Failed to delete dish") } }
         }
     }
 
@@ -200,6 +204,7 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
             runCatching {
                 val uploadedUrl = if (imageUri != null) {
                     val base64 = compressUriToBase64(imageUri)
+                        ?: error("Could not decode selected image")
                     api.uploadImageBase64(base64, "image/jpeg")
                 } else {
                     fallbackImageUrl
@@ -219,22 +224,34 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
                 refreshMenu()
                 onDone()
             }.onFailure { e ->
-                _ui.update { it.copy(loading = false, error = e.message) }
+                _ui.update { it.copy(loading = false, error = e.message ?: "Failed to add dish") }
             }
         }
     }
 
-    private fun compressUriToBase64(uri: Uri): String {
-        val stream = getApplication<Application>().contentResolver.openInputStream(uri)
-            ?: error("Cannot read image")
-        val bmp = BitmapFactory.decodeStream(stream)
-        stream.close()
-        val maxDim = 800f
-        val scale = minOf(maxDim / bmp.width, maxDim / bmp.height, 1f)
-        val scaled = Bitmap.createScaledBitmap(bmp, (bmp.width * scale).toInt(), (bmp.height * scale).toInt(), true)
-        val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, 75, out)
-        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    private suspend fun compressUriToBase64(uri: Uri): String? = withContext(Dispatchers.IO) {
+        val bmp = getApplication<Application>().contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream)
+        } ?: return@withContext null
+
+        var scaled: Bitmap? = null
+        try {
+            val maxDim = 800f
+            val scale = minOf(maxDim / bmp.width, maxDim / bmp.height, 1f)
+            val targetW = (bmp.width * scale).toInt().coerceAtLeast(1)
+            val targetH = (bmp.height * scale).toInt().coerceAtLeast(1)
+            scaled = Bitmap.createScaledBitmap(bmp, targetW, targetH, true)
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 75, out)
+            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        } finally {
+            if (scaled != null && scaled !== bmp && !scaled.isRecycled) {
+                scaled.recycle()
+            }
+            if (!bmp.isRecycled) {
+                bmp.recycle()
+            }
+        }
     }
 
     fun toggleKitchenOpen() {
@@ -242,6 +259,7 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             runCatching { api.updateKitchenSettings(mapOf("is_open" to JsonPrimitive(next))) }
                 .onSuccess { refreshMenu() }
+                .onFailure { e -> _ui.update { it.copy(error = e.message ?: "Failed to update kitchen status") } }
         }
     }
 

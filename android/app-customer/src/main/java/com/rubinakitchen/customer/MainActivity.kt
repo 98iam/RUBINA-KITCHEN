@@ -48,7 +48,11 @@ class MainActivity : ComponentActivity() {
             val nav = rememberNavController()
 
             fun dial(phone: String) {
-                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                val trimmed = phone.trim()
+                if (trimmed.isBlank()) return
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$trimmed")))
+                }
             }
 
             RubinaTheme(darkTheme = isDark) {
@@ -143,8 +147,8 @@ class MainActivity : ComponentActivity() {
                                 item = item,
                                 onBack = { nav.popBackStack() },
                                 onToggleFavorite = { vm.toggleFavorite(item) },
-                                onAddToCart = { qty, spice, addons ->
-                                    vm.addToCart(item, qty, spice, addons)
+                                onAddToCart = { qty, spice, addons, instructions ->
+                                    vm.addToCart(item, qty, spice, addons, instructions)
                                     nav.popBackStack()
                                 },
                             )
