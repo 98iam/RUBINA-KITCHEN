@@ -3,6 +3,7 @@ package com.rubinakitchen.kitchen
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -120,9 +121,21 @@ import com.rubinakitchen.design.rubina
 import com.rubinakitchen.network.MenuItemDto
 import com.rubinakitchen.network.OrderDto
 import com.rubinakitchen.update.AppUpdateHost
+import kotlin.math.roundToInt
 
 private const val DISH_FALLBACK_IMAGE =
     "https://images.unsplash.com/photo-1567337710282-00832b415979?w=900&q=80"
+
+/* Reject stale or wildly inaccurate GPS fixes before they become the kitchen base. */
+private const val BASE_FIX_MAX_AGE_MS = 2 * 60 * 1000L
+private const val BASE_FIX_MAX_ACCURACY_M = 100f
+
+private data class BaseFix(
+    val lat: Double,
+    val lng: Double,
+    val accuracy: Float,
+    val ageMs: Long,
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1233,15 +1246,50 @@ private fun KitchenSettingsTab(
 
     var resetPhone by remember { mutableStateOf("") }
     var resetPwd by remember { mutableStateOf("") }
+    var pendingBaseFix by remember { mutableStateOf<BaseFix?>(null) }
+    var baseGpsStatus by remember { mutableStateOf<String?>(null) }
+
+    fun applyBaseFix(loc: Location) {
+        val ageMs = System.currentTimeMillis() - loc.time
+        val accuracy = if (loc.hasAccuracy()) loc.accuracy else Float.MAX_VALUE
+        if (ageMs > BASE_FIX_MAX_AGE_MS || accuracy > BASE_FIX_MAX_ACCURACY_M) {
+            baseGpsStatus = "GPS fix looks stale or inaccurate " +
+                "(${ageMs / 60_000} min old, ±${accuracy.roundToInt()} m). " +
+                "Turn on Location, move near a window and try again."
+            return
+        }
+        baseGpsStatus = null
+        pendingBaseFix = BaseFix(loc.latitude, loc.longitude, accuracy, ageMs)
+    }
+
+    fun requestFreshBaseFix() {
+        baseGpsStatus = "Getting a fresh GPS fix…"
+        val fused = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
+        fused.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY, null)
+            .addOnSuccessListener { loc ->
+                if (loc == null) {
+                    baseGpsStatus = "No GPS fix yet. Turn on Location, move near a window and try again."
+                } else {
+                    applyBaseFix(loc)
+                }
+            }
+            .addOnFailureListener { e ->
+                baseGpsStatus = "Could not get location: ${e.message}"
+            }
+    }
 
     val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { perms ->
         val granted = perms[Manifest.permission.ACCESS_FINE_LOCATION] == true || perms[Manifest.permission.ACCESS_COARSE_LOCATION] == true
-        if (granted) {
-            val fused = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
-            fused.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY, null)
-                .addOnSuccessListener { loc ->
-                    if (loc != null) vm.updateKitchenBaseLocation(loc.latitude, loc.longitude)
-                }
+        if (granted) requestFreshBaseFix()
+    }
+
+    fun requestBaseLocation() {
+        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (fine || coarse) {
+            requestFreshBaseFix()
+        } else {
+            locLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
         }
     }
 
@@ -1337,17 +1385,55 @@ private fun KitchenSettingsTab(
             RubinaOutlinedButton(
                 text = "Set base to my current GPS",
                 icon = Icons.Default.MyLocation,
-                onClick = {
-                    val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                    val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                    if (fine || coarse) {
-                        val fused = com.google.android.gms.location.LocationServices.getFusedLocationProviderClient(context)
-                        fused.getCurrentLocation(com.google.android.gms.location.Priority.PRIORITY_HIGH_ACCURACY, null)
-                            .addOnSuccessListener { loc ->
-                                if (loc != null) vm.updateKitchenBaseLocation(loc.latitude, loc.longitude)
-                            }
-                    } else {
-                        locLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                onClick = { requestBaseLocation() },
+            )
+            baseGpsStatus?.let { status ->
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    status,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = rubina.inkMuted,
+                )
+            }
+        }
+
+        /* Confirm a fresh GPS fix before it overwrites the kitchen base. */
+        pendingBaseFix?.let { fix ->
+            AlertDialog(
+                onDismissRequest = { pendingBaseFix = null },
+                title = { Text("Confirm kitchen base") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Make sure this point is exactly at your kitchen. Live tracking and the delivery radius use this location.")
+                        Text("Lat ${"%.6f".format(fix.lat)}, Lng ${"%.6f".format(fix.lng)}")
+                        Text("Accuracy ±${fix.accuracy.roundToInt()} m · updated ${fix.ageMs / 1000} s ago")
+                        TextButton(
+                            onClick = {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("geo:${fix.lat},${fix.lng}?q=${fix.lat},${fix.lng}(Rubina%20Kitchen)"),
+                                    ),
+                                )
+                            },
+                        ) {
+                            Text("Open in Google Maps")
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            vm.updateKitchenBaseLocation(fix.lat, fix.lng)
+                            pendingBaseFix = null
+                        },
+                    ) {
+                        Text("Save base")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingBaseFix = null }) {
+                        Text("Cancel")
                     }
                 },
             )

@@ -273,7 +273,7 @@ fun HomeScreen(
                             Icon(Icons.Default.LocationOn, contentDescription = null, tint = rubina.saffron, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(6.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                val area = ui.selectedAddress?.area?.takeIf { it.isNotBlank() } ?: ui.settings.areaName
+                                val area = ui.selectedAddress?.area?.trim()?.takeIf { it.isNotBlank() } ?: ui.settings.areaName.trim()
                                 Text(
                                     area,
                                     style = MaterialTheme.typography.titleSmall,
@@ -281,7 +281,7 @@ fun HomeScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    ui.selectedAddress?.let { "${it.label} · ${it.flatNo}" }
+                                    ui.selectedAddress?.let { "${it.label.trim()} · ${it.flatNo.trim()}" }
                                         ?: "Set delivery address · ${ui.settings.deliveryRadiusKm} km radius",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = rubina.inkMuted,

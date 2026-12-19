@@ -4,10 +4,12 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Location
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,7 +64,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -124,6 +126,11 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import kotlin.math.roundToInt
+
+/* Reject stale or wildly inaccurate GPS fixes before they become a delivery pin. */
+private const val ADDRESS_FIX_MAX_AGE_MS = 2 * 60 * 1000L
+private const val ADDRESS_FIX_MAX_ACCURACY_M = 100f
 
 /* ------------------------------------------------------------------ */
 /*  Item details                                                       */
@@ -918,32 +925,57 @@ fun AddressesScreen(
     var landmark by remember { mutableStateOf("") }
     var pincode by remember { mutableStateOf("") }
     var label by remember { mutableStateOf("Home") }
-    var pinLat by remember { mutableDoubleStateOf(ui.settings.kitchenLat) }
-    var pinLng by remember { mutableDoubleStateOf(ui.settings.kitchenLng) }
+    var pinLat by remember { mutableStateOf<Double?>(null) }
+    var pinLng by remember { mutableStateOf<Double?>(null) }
     var hasPin by remember { mutableStateOf(false) }
+    var pinStatus by remember { mutableStateOf<String?>(null) }
     var mapCenterTrigger by remember { mutableIntStateOf(0) }
-    var appliedCenterTrigger by remember { mutableIntStateOf(0) }
-    var mapViewRef by remember { mutableStateOf<MapView?>(null) }
+    val mapHolder = remember {
+        object {
+            var map: MapView? = null
+            var marker: Marker? = null
+            var appliedTrigger: Int = 0
+            var initializedColor: Boolean? = null
+        }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
+    val isDark = MaterialTheme.rubina.isDark
+    val pinFill = MaterialTheme.colorScheme.primary.toArgb()
 
     val fused = remember { LocationServices.getFusedLocationProviderClient(context) }
+
+    fun applyFix(loc: Location) {
+        val ageMs = System.currentTimeMillis() - loc.time
+        val accuracy = if (loc.hasAccuracy()) loc.accuracy else Float.MAX_VALUE
+        if (ageMs > ADDRESS_FIX_MAX_AGE_MS || accuracy > ADDRESS_FIX_MAX_ACCURACY_M) {
+            pinStatus = "This GPS fix looks stale or inaccurate " +
+                "(${ageMs / 60_000} min old, ±${accuracy.roundToInt()} m). " +
+                "Tap the map to drop your pin, or move near a window and try again."
+            return
+        }
+        pinLat = loc.latitude
+        pinLng = loc.longitude
+        hasPin = true
+        pinStatus = "Pin set from GPS (±${accuracy.roundToInt()} m)"
+        mapCenterTrigger++
+    }
+
     fun fetchCurrentLocation() {
+        pinStatus = "Getting a fresh GPS fix…"
         fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).addOnSuccessListener { loc ->
             if (loc != null) {
-                pinLat = loc.latitude
-                pinLng = loc.longitude
-                hasPin = true
-                mapCenterTrigger++
+                applyFix(loc)
             } else {
                 fused.lastLocation.addOnSuccessListener { last ->
                     if (last != null) {
-                        pinLat = last.latitude
-                        pinLng = last.longitude
-                        hasPin = true
-                        mapCenterTrigger++
+                        applyFix(last)
+                    } else {
+                        pinStatus = "No GPS fix yet. Tap the map to drop your pin, or try again near a window."
                     }
                 }
             }
+        }.addOnFailureListener { e ->
+            pinStatus = "Could not get location: ${e.message}. Tap the map to drop your pin."
         }
     }
     val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { perms ->
@@ -1032,7 +1064,9 @@ fun AddressesScreen(
                                 }
                                 Spacer(Modifier.height(8.dp))
                                 Text(
-                                    "${addr.flatNo}, ${addr.area}",
+                                    listOf(addr.flatNo.trim(), addr.area.trim())
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(", "),
                                     style = MaterialTheme.typography.titleSmall,
                                 )
                                 if (addr.pincode.isNotBlank() || addr.landmark.isNotBlank()) {
@@ -1066,13 +1100,13 @@ fun AddressesScreen(
                         .padding(top = 8.dp, bottom = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        border = BorderStroke(1.dp, rubina.hairline),
-                        color = MaterialTheme.colorScheme.surface,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(200.dp),
+                            .height(220.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .border(1.dp, rubina.hairline, RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
                     ) {
                         AndroidView(
                             modifier = Modifier.fillMaxSize(),
@@ -1084,54 +1118,131 @@ fun AddressesScreen(
                                 Configuration.getInstance().userAgentValue = "RUBINA-KITCHEN/1.0 (${ctx.packageName})"
                                 MapView(ctx).apply {
                                     setTileSource(TileSourceFactory.MAPNIK)
+                                    overlayManager.tilesOverlay.setColorFilter(mapColorFilter(isDark))
+                                    mapHolder.initializedColor = isDark
                                     setMultiTouchControls(true)
-                                    controller.setZoom(15.5)
-                                    controller.setCenter(GeoPoint(pinLat, pinLng))
-                                    val marker = Marker(this).apply {
-                                        position = GeoPoint(pinLat, pinLng)
-                                        title = "Delivery Pin"
+                                    setTilesScaledToDpi(true)
+                                    setUseDataConnection(true)
+                                    minZoomLevel = 3.0
+                                    maxZoomLevel = 19.0
+                                    val startPoint = GeoPoint(
+                                        pinLat ?: ui.settings.kitchenLat,
+                                        pinLng ?: ui.settings.kitchenLng,
+                                    )
+                                    controller.setZoom(16.0)
+                                    controller.setCenter(startPoint)
+
+                                    val marker = addBadgeMarker(
+                                        context = ctx,
+                                        point = startPoint,
+                                        iconRes = com.rubinakitchen.customer.R.drawable.ic_map_home,
+                                        fillColor = pinFill,
+                                        sizeDp = 38,
+                                        title = "Delivery Pin",
+                                    ).apply {
+                                        isEnabled = hasPin
                                     }
-                                    overlays.add(marker)
-                                    overlays.add(MapEventsOverlay(object : MapEventsReceiver {
+                                    mapHolder.marker = marker
+
+                                    overlays.add(0, MapEventsOverlay(object : MapEventsReceiver {
                                         override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
                                             pinLat = p.latitude
                                             pinLng = p.longitude
                                             hasPin = true
+                                            pinStatus = "Pin dropped manually"
                                             marker.position = p
+                                            marker.isEnabled = true
                                             invalidate()
                                             return true
                                         }
 
                                         override fun longPressHelper(p: GeoPoint): Boolean = false
                                     }))
-                                    mapViewRef = this
+                                    setOnTouchListener { v, event ->
+                                        when (event.actionMasked) {
+                                            android.view.MotionEvent.ACTION_DOWN,
+                                            android.view.MotionEvent.ACTION_MOVE,
+                                            -> v.parent?.requestDisallowInterceptTouchEvent(true)
+                                            android.view.MotionEvent.ACTION_UP,
+                                            android.view.MotionEvent.ACTION_CANCEL,
+                                            -> v.parent?.requestDisallowInterceptTouchEvent(false)
+                                        }
+                                        false
+                                    }
+                                    mapHolder.map = this
+                                    onResume()
+                                    // Re-center after layout so osmdroid computes the tile viewport with real pixel bounds.
+                                    post {
+                                        val p = GeoPoint(
+                                            pinLat ?: ui.settings.kitchenLat,
+                                            pinLng ?: ui.settings.kitchenLng,
+                                        )
+                                        controller.setZoom(16.0)
+                                        controller.setCenter(p)
+                                        mapHolder.marker?.position = p
+                                        mapHolder.marker?.isEnabled = hasPin
+                                        invalidate()
+                                    }
                                 }
                             },
                             update = { map ->
-                                val point = GeoPoint(pinLat, pinLng)
-                                if (mapCenterTrigger != appliedCenterTrigger) {
-                                    map.controller.setCenter(point)
-                                    appliedCenterTrigger = mapCenterTrigger
+                                if (mapHolder.initializedColor != isDark) {
+                                    map.overlayManager.tilesOverlay.setColorFilter(mapColorFilter(isDark))
+                                    mapHolder.initializedColor = isDark
                                 }
-                                (map.overlays.firstOrNull() as? Marker)?.position = point
+                                val point = GeoPoint(
+                                    pinLat ?: ui.settings.kitchenLat,
+                                    pinLng ?: ui.settings.kitchenLng,
+                                )
+                                if (mapCenterTrigger != mapHolder.appliedTrigger) {
+                                    mapHolder.appliedTrigger = mapCenterTrigger
+                                    map.controller.setZoom(16.0)
+                                    map.controller.setCenter(point)
+                                    map.post {
+                                        map.controller.setCenter(point)
+                                        map.invalidate()
+                                    }
+                                }
+                                mapHolder.marker?.apply {
+                                    position = point
+                                    isEnabled = hasPin
+                                }
                                 map.invalidate()
                             },
                         )
-                        DisposableEffect(lifecycleOwner, mapViewRef) {
-                            val map = mapViewRef
-                            val observer = LifecycleEventObserver { _, event ->
-                                when (event) {
-                                    Lifecycle.Event.ON_RESUME -> map?.onResume()
-                                    Lifecycle.Event.ON_PAUSE -> map?.onPause()
-                                    else -> Unit
-                                }
+
+                        // OpenStreetMap attribution.
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(8.dp),
+                        ) {
+                            Text(
+                                text = "© OpenStreetMap contributors",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontSize = 8.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+
+                    DisposableEffect(lifecycleOwner) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            when (event) {
+                                Lifecycle.Event.ON_RESUME -> mapHolder.map?.onResume()
+                                Lifecycle.Event.ON_PAUSE -> mapHolder.map?.onPause()
+                                else -> Unit
                             }
-                            lifecycleOwner.lifecycle.addObserver(observer)
-                            onDispose {
-                                lifecycleOwner.lifecycle.removeObserver(observer)
-                                map?.onDetach()
-                                if (mapViewRef === map) mapViewRef = null
-                            }
+                        }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose {
+                            lifecycleOwner.lifecycle.removeObserver(observer)
+                            mapHolder.map?.onDetach()
+                            mapHolder.map = null
+                            mapHolder.marker = null
                         }
                     }
 
@@ -1141,7 +1252,7 @@ fun AddressesScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            if (hasPin) "Pin dropped" else "Tap the map or use GPS",
+                            if (hasPin) "Pin dropped" else "Tap the map or use GPS to drop your pin",
                             style = MaterialTheme.typography.labelMedium,
                             color = rubina.inkMuted,
                             modifier = Modifier.weight(1f),
@@ -1161,9 +1272,16 @@ fun AddressesScreen(
                             },
                         )
                     }
-                    if (hasPin) {
+                    if (hasPin && pinLat != null && pinLng != null) {
                         Text(
-                            "GPS: ${"%.4f".format(pinLat)}, ${"%.4f".format(pinLng)}",
+                            "GPS: ${"%.4f".format(pinLat!!)}, ${"%.4f".format(pinLng!!)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = rubina.inkMuted,
+                        )
+                    }
+                    pinStatus?.let { status ->
+                        Text(
+                            status,
                             style = MaterialTheme.typography.labelSmall,
                             color = rubina.inkMuted,
                         )
@@ -1211,12 +1329,19 @@ fun AddressesScreen(
                         }
                     }
                     Spacer(Modifier.height(2.dp))
+                    if (!hasPin) {
+                        Text(
+                            "Drop the delivery pin first so the rider can find you.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = rubina.terracotta,
+                        )
+                    }
                     RubinaPrimaryButton(
                         text = "Save address",
                         icon = Icons.Default.Check,
-                        enabled = flatNo.isNotBlank() && area.isNotBlank(),
+                        enabled = flatNo.isNotBlank() && area.isNotBlank() && hasPin,
                         onClick = {
-                            onSaveNew(label, flatNo, area, landmark, pincode, if (hasPin) pinLat else null, if (hasPin) pinLng else null) {
+                            onSaveNew(label, flatNo, area, landmark, pincode, pinLat, pinLng) {
                                 showForm = false
                             }
                         },
@@ -1436,7 +1561,15 @@ fun OrderTrackingScreen(
                             ) {
                                 Icon(Icons.Default.Schedule, contentDescription = null, tint = rubina.saffron, modifier = Modifier.size(15.dp))
                                 Text(
-                                    if (order.status == "DELIVERED") "Delivered" else "Arriving in ${order.etaMins} min",
+                                    when (order.status) {
+                                        "DELIVERED" -> "Delivered"
+                                        "CANCELLED" -> "Cancelled"
+                                        "PENDING" -> "Awaiting confirmation"
+                                        "ACCEPTED" -> "Confirmed · ~${order.etaMins} min"
+                                        "PREPARING" -> "Preparing · ~${order.etaMins} min"
+                                        "OUT_FOR_DELIVERY" -> "Arriving in ${order.etaMins} min"
+                                        else -> "Updating status"
+                                    },
                                     style = MaterialTheme.typography.labelMedium,
                                 )
                             }
@@ -1573,33 +1706,35 @@ fun OrderTrackingScreen(
                     }
                 }
 
-                /* Rider */
-                RubinaCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        AvatarBadge(
-                            name = order.riderName,
-                            size = 46.dp,
-                            container = rubina.saffronSoft,
-                            content = rubina.saffronDeep,
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(order.riderName, style = MaterialTheme.typography.titleSmall)
-                            Text("Delivery partner", style = MaterialTheme.typography.labelSmall, color = rubina.inkMuted)
-                        }
-                        Surface(
-                            onClick = { onCallRider(order.riderPhone) },
-                            enabled = order.riderPhone.isNotBlank(),
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(42.dp),
+                /* Rider — show only once the order is actually out for delivery */
+                if (order.status == "OUT_FOR_DELIVERY" && order.riderName.isNotBlank()) {
+                    RubinaCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Call, contentDescription = "Call ${order.riderName}", modifier = Modifier.size(18.dp))
+                            AvatarBadge(
+                                name = order.riderName,
+                                size = 46.dp,
+                                container = rubina.saffronSoft,
+                                content = rubina.saffronDeep,
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(order.riderName, style = MaterialTheme.typography.titleSmall)
+                                Text("Delivery partner", style = MaterialTheme.typography.labelSmall, color = rubina.inkMuted)
+                            }
+                            Surface(
+                                onClick = { onCallRider(order.riderPhone) },
+                                enabled = order.riderPhone.isNotBlank(),
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(42.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.Call, contentDescription = "Call ${order.riderName}", modifier = Modifier.size(18.dp))
+                                }
                             }
                         }
                     }

@@ -226,13 +226,17 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun refreshUserData() {
+    fun refreshUserData(preferDefault: Boolean = false) {
         viewModelScope.launch {
             runCatching { api.getAddresses() }.onSuccess { addrs ->
                 _ui.update { state ->
-                    val def = state.selectedAddress?.let { sel -> addrs.find { it.id == sel.id } }
-                        ?: addrs.firstOrNull { it.isDefault == 1 }
-                        ?: addrs.firstOrNull()
+                    val def = if (preferDefault) {
+                        addrs.firstOrNull { it.isDefault == 1 } ?: addrs.firstOrNull()
+                    } else {
+                        state.selectedAddress?.let { sel -> addrs.find { it.id == sel.id } }
+                            ?: addrs.firstOrNull { it.isDefault == 1 }
+                            ?: addrs.firstOrNull()
+                    }
                     state.copy(addresses = addrs, selectedAddress = def)
                 }
             }
@@ -313,13 +317,18 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
         lng: Double?,
         onDone: () -> Unit,
     ) {
+        val cleanLabel = label.trim().ifBlank { "Home" }
+        val cleanFlat = flatNo.trim()
+        val cleanArea = area.trim()
+        val cleanLandmark = landmark.trim()
+        val cleanPincode = pincode.trim()
         viewModelScope.launch {
             _ui.update { it.copy(loading = true, error = null) }
             runCatching {
-                api.addAddress(label, flatNo, area, landmark, pincode, lat, lng, isDefault = true)
+                api.addAddress(cleanLabel, cleanFlat, cleanArea, cleanLandmark, cleanPincode, lat, lng, isDefault = true)
             }.onSuccess {
                 _ui.update { it.copy(loading = false) }
-                refreshUserData()
+                refreshUserData(preferDefault = true)
                 onDone()
             }.onFailure { e ->
                 _ui.update { it.copy(loading = false, error = e.message) }
@@ -341,7 +350,9 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
             _ui.update { it.copy(error = "Please add a delivery address first") }
             return
         }
-        val snapshot = "${addr.label} · ${addr.flatNo}, ${addr.area}${if (addr.pincode.isNotBlank()) " ${addr.pincode}" else ""}"
+        val addressParts = listOf(addr.flatNo.trim(), addr.area.trim()).filter { it.isNotBlank() }.joinToString(", ")
+        val pinSuffix = addr.pincode.trim().takeIf { it.isNotBlank() }?.let { " $it" }.orEmpty()
+        val snapshot = "${addr.label.trim()} · $addressParts$pinSuffix"
         val itemNotes = state.cart
             .filter { it.instructions.isNotBlank() }
             .map { "${it.item.name}: ${it.instructions}" }

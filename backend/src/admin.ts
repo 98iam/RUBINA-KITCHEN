@@ -111,6 +111,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
               <div><label class="text-[11px] font-semibold">Latitude</label><input id="setLat" type="number" step="0.000001" class="w-full rounded-xl border border-[#E4E4E7] bg-white px-3 py-1.5 text-sm" /></div>
               <div><label class="text-[11px] font-semibold">Longitude</label><input id="setLng" type="number" step="0.000001" class="w-full rounded-xl border border-[#E4E4E7] bg-white px-3 py-1.5 text-sm" /></div>
             </div>
+            <p class="text-[11px] text-[#6F6F78]">Browser location is approximate (WiFi/cell based) and can be a few km off. For accuracy, paste the exact coordinates from Google Maps.</p>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div><label class="text-xs font-semibold">Min Order (₹)</label><input id="setMin" type="number" class="w-full rounded-xl border border-[#E4E4E7] px-3 py-2 text-sm" /></div>
@@ -430,11 +431,20 @@ export const ADMIN_HTML = `<!DOCTYPE html>
       if (!navigator.geolocation) return alert('Geolocation not supported in this browser');
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          document.getElementById('setLat').value = pos.coords.latitude.toFixed(6);
-          document.getElementById('setLng').value = pos.coords.longitude.toFixed(6);
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = Math.round(pos.coords.accuracy || 0);
+          const ok = confirm(
+            'Browser location is approximate (±' + acc + ' m) and can be several km off.\n\n' +
+            'Lat: ' + lat.toFixed(6) + '\nLng: ' + lng.toFixed(6) + '\n\n' +
+            'Use this only after verifying the point on Google Maps. Fill these values in?'
+          );
+          if (!ok) return;
+          document.getElementById('setLat').value = lat.toFixed(6);
+          document.getElementById('setLng').value = lng.toFixed(6);
         },
         (err) => alert('Could not get location: ' + err.message),
-        { enableHighAccuracy: true }
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
       );
     }
 
@@ -447,12 +457,19 @@ export const ADMIN_HTML = `<!DOCTYPE html>
 
     document.getElementById('settingsForm').onsubmit = async (e) => {
       e.preventDefault();
+      const latRaw = document.getElementById('setLat').value.trim();
+      const lngRaw = document.getElementById('setLng').value.trim();
+      const lat = Number(latRaw);
+      const lng = Number(lngRaw);
+      if (!latRaw || !lngRaw || !Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        return alert('Enter valid kitchen latitude (-90..90) and longitude (-180..180).');
+      }
       await api('/kitchen/settings', {
         method: 'PATCH',
         body: JSON.stringify({
           area_name: document.getElementById('setArea').value,
-          kitchen_lat: Number(document.getElementById('setLat').value),
-          kitchen_lng: Number(document.getElementById('setLng').value),
+          kitchen_lat: lat,
+          kitchen_lng: lng,
           min_order_inr: Number(document.getElementById('setMin').value),
           delivery_fee_inr: Number(document.getElementById('setFee').value),
           free_delivery_above_inr: Number(document.getElementById('setFree').value),
@@ -460,7 +477,7 @@ export const ADMIN_HTML = `<!DOCTYPE html>
           kitchen_phone: document.getElementById('setPhone').value,
         }),
       });
-      alert('Settings & Kitchen Base Location saved!');
+      alert('Settings saved. Kitchen base set to ' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '.\nOpen Google Maps to verify this point.');
       loadMenu();
     };
 

@@ -9,21 +9,21 @@ export interface AppRelease {
 
 export const APP_RELEASES: Record<'customer' | 'kitchen', AppRelease> = {
   customer: {
-    versionCode: 3,
-    versionName: '1.2.0',
+    versionCode: 4,
+    versionName: '1.2.1',
     apkUrl:
-      'https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.2.0/RUBINA-KITCHEN-Customer.apk',
-    sha256: '10026dc7c1635b3c32c57767155b1a56289dfaaad801f7b1bf69b29094df4784',
-    sizeBytes: 16304777,
-    notes: 'New Monochrome Editorial UI (light & dark mode), updated typography, and visual polish.',
+      'https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.2.1/RUBINA-KITCHEN-Customer.apk',
+    sha256: '9d8cbc14d693b5c39f0e4a65286ce6706fe0466a44b0891e494a27ad763f214f',
+    sizeBytes: 16321161,
+    notes: 'Fixed Add Address map, GPS accuracy checks, order tracking status/rider display, and address formatting.',
   },
   kitchen: {
-    versionCode: 3,
-    versionName: '1.2.0',
+    versionCode: 4,
+    versionName: '1.2.1',
     apkUrl:
-      'https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.2.0/RUBINA-KITCHEN-Partner.apk',
-    sha256: 'dde3205a4f35cc68b11e7daaa017b3017168f769710eeb8b4e8fa6e2a41a9883',
+      'https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.2.1/RUBINA-KITCHEN-Partner.apk',
+    sha256: '21a483a49ce0844b02b8b58397e3497ce54dac0ae04b0978a0d6f268c56efa0b',
     sizeBytes: 14551805,
-    notes: 'New Monochrome Editorial UI (light & dark mode), updated typography, and visual polish.',
+    notes: 'Added GPS freshness/accuracy checks and confirmation dialog when setting the kitchen base location.',
   },
 };

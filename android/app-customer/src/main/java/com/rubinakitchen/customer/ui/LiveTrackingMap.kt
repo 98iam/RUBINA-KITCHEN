@@ -471,7 +471,7 @@ private class LiveMapHolder {
  * Warm Ghar map grade: light tiles are slightly desaturated and tinted cream;
  * dark mode gets a softer warm inversion instead of harsh black/white.
  */
-private fun mapColorFilter(dark: Boolean): ColorFilter {
+internal fun mapColorFilter(dark: Boolean): ColorFilter {
     val saturation = ColorMatrix().apply { setSaturation(if (dark) 0.45f else 0.55f) }
     val grade = if (dark) {
         ColorMatrix(
@@ -496,7 +496,7 @@ private fun mapColorFilter(dark: Boolean): ColorFilter {
     return ColorMatrixColorFilter(saturation)
 }
 
-private fun MapView.addBadgeMarker(
+internal fun MapView.addBadgeMarker(
     context: android.content.Context,
     point: GeoPoint,
     iconRes: Int,
