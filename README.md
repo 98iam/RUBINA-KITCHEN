@@ -75,7 +75,13 @@ Release APKs must be signed with a persistent keystore so updates install cleanl
 over older versions. Both `android/keystore/` and `keystore.properties` are
 git-ignored.
 
-One-time keystore creation:
+A registered signing keystore already exists at
+`android/keystore/rubina-release.jks` (configured by `android/keystore.properties`).
+Back both files up and do not regenerate or replace them: Google Sign-In requires
+the registered SHA-1 (`19:18:9D:CF:07:42:13:DE:B1:E2:C7:44:D2:D6:2C:70:8D:7A:B8:DB`),
+and future in-app updates require the same signing key.
+
+Only run the keystore creation steps below for a brand-new project:
 
 ```bash
 mkdir -p android/keystore
