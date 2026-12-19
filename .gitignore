@@ -16,6 +16,8 @@ android/.gradle/
 android/.kotlin/
 android/**/build/
 android/local.properties
+keystore.properties
+android/keystore/
 *.apk
 *.aab
 *.keystore

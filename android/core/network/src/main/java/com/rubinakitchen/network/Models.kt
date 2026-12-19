@@ -172,3 +172,14 @@ data class WsEventDto(
     @SerialName("total_inr") val totalInr: Int? = null,
     @SerialName("customer_name") val customerName: String? = null,
 )
+
+@Serializable
+data class AppVersionDto(
+    val app: String = "",
+    val versionCode: Int,
+    val versionName: String = "",
+    val apkUrl: String,
+    val sha256: String = "",
+    val notes: String = "",
+    val sizeBytes: Long? = null,
+)

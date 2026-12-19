@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,6 +34,7 @@ import com.rubinakitchen.customer.ui.SearchScreen
 import com.rubinakitchen.customer.ui.SignUpScreen
 import com.rubinakitchen.customer.ui.SplashScreen
 import com.rubinakitchen.design.RubinaTheme
+import com.rubinakitchen.update.AppUpdateHost
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +58,8 @@ class MainActivity : ComponentActivity() {
             }
 
             RubinaTheme(darkTheme = isDark) {
-                NavHost(navController = nav, startDestination = "splash") {
+                Box {
+                    NavHost(navController = nav, startDestination = "splash") {
                     composable("splash") {
                         SplashScreen(
                             isDark = isDark,
@@ -260,6 +263,8 @@ class MainActivity : ComponentActivity() {
                             onNavigateTab = { tab -> if (tab != "profile") nav.navigate(tab) { popUpTo("home") } },
                         )
                     }
+                }
+                    AppUpdateHost(appKey = "customer")
                 }
             }
         }

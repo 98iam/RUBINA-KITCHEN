@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { ADMIN_HTML } from './admin';
 import { hashPassword, optionalAuth, requireAuth, requireKitchen, signJwt, verifyJwt, verifyPassword } from './auth';
 import { sendPushNotification } from './fcm';
+import { APP_RELEASES } from './releases';
 import { AuthUser, Env } from './types';
 
 export { OrderTrackerDO } from './durable/tracker';
@@ -54,6 +55,17 @@ function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): nu
 }
 
 app.get('/health', (c) => c.json({ ok: true, service: 'rubina-kitchen-api' }));
+app.get('/app/version', (c) => {
+  const appName = c.req.query('app');
+  if (appName !== 'customer' && appName !== 'kitchen') {
+    return c.json({ error: 'Unknown app' }, 400, { 'Cache-Control': 'no-store' });
+  }
+  const release = APP_RELEASES[appName];
+  if (!release.sha256 || !/^[0-9a-f]{64}$/i.test(release.sha256)) {
+    return c.json({ error: 'Release not yet published' }, 503, { 'Cache-Control': 'no-store' });
+  }
+  return c.json({ app: appName, ...release }, 200, { 'Cache-Control': 'no-store' });
+});
 app.get('/', (c) => c.redirect('/admin'));
 app.get('/admin', (c) => c.html(ADMIN_HTML));
 

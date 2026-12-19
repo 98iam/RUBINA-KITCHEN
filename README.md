@@ -69,6 +69,47 @@ bun run deploy   # deploy with Wrangler
 Secrets (Google client ID, FCM credentials, etc.) belong in Wrangler secrets or
 a local `.dev.vars` file. `.dev.vars` is git-ignored.
 
+## Release signing & in-app self-update
+
+Release APKs must be signed with a persistent keystore so updates install cleanly
+over older versions. Both `android/keystore/` and `keystore.properties` are
+git-ignored.
+
+One-time keystore creation:
+
+```bash
+mkdir -p android/keystore
+keytool -genkeypair -v \
+  -keystore android/keystore/rubina-release.jks \
+  -alias rubina \
+  -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Create `android/keystore.properties` with your signing credentials:
+
+```properties
+storeFile=keystore/rubina-release.jks
+storePassword=YOUR_STORE_PASSWORD
+keyAlias=rubina
+keyPassword=YOUR_KEY_PASSWORD
+```
+
+To cut a release (example `v1.1.0`):
+
+1. Bump `versionCode` and `versionName` in `android/app-customer/build.gradle.kts`
+   and `android/app-kitchen/build.gradle.kts`.
+2. Build APKs and print SHA-256 checksums / byte sizes:
+   ```bash
+   ./scripts/release.sh v1.1.0
+   ```
+   (Pass `--upload` to upload immediately via `gh release create`, or answer the prompt.)
+3. Update `backend/src/releases.ts` with the new `versionCode`, `versionName`,
+   `apkUrl`, `sha256`, and `sizeBytes`.
+4. Verify and deploy the backend so `GET /app/version` serves the new release:
+   ```bash
+   bun run --cwd backend typecheck && bun run --cwd backend deploy
+   ```
+
 ## Notes
 
 - The repo is source-only; build artifacts and signing keys are git-ignored.

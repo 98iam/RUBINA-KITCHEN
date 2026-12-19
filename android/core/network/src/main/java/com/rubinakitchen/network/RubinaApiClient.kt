@@ -126,6 +126,9 @@ class RubinaApiClient(private val sessionStore: SessionStore) {
         }
     }
 
+    suspend fun getAppVersion(app: String): AppVersionDto =
+        client.get("$baseUrl/app/version?app=${URLEncoder.encode(app, "UTF-8")}").unwrap()
+
     // Menu & Favorites
     suspend fun getMenu(): MenuResponse {
         val token = authHeader()

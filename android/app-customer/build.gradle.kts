@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,6 +8,12 @@ plugins {
 }
 
 val googleWebClientId = (project.findProperty("GOOGLE_WEB_CLIENT_ID") as? String)?.trim().orEmpty()
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) {
+        keystorePropsFile.inputStream().use { load(it) }
+    }
+}
 
 android {
     namespace = "com.rubinakitchen.customer"
@@ -15,14 +23,37 @@ android {
         applicationId = "com.rubinakitchen.customer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+    }
+
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            create("release") {
+                val storeFilePath = keystoreProps.getProperty("storeFile")?.trim().orEmpty()
+                val storePwd = keystoreProps.getProperty("storePassword")?.trim().orEmpty()
+                val alias = keystoreProps.getProperty("keyAlias")?.trim().orEmpty()
+                val keyPwd = keystoreProps.getProperty("keyPassword")?.trim().orEmpty()
+                if (storeFilePath.isBlank() || storePwd.isBlank() || alias.isBlank() || keyPwd.isBlank()) {
+                    throw GradleException(
+                        "Incomplete android/keystore.properties. Required keys: storeFile, storePassword, keyAlias, keyPassword.",
+                    )
+                }
+                storeFile = rootProject.file(storeFilePath)
+                storePassword = storePwd
+                keyAlias = alias
+                keyPassword = keyPwd
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystorePropsFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -42,6 +73,7 @@ android {
 dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:network"))
+    implementation(project(":core:update"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -59,4 +91,19 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
+}
+
+if (!keystorePropsFile.exists()) {
+    tasks.matching {
+        it.name.startsWith("assembleRelease") ||
+            it.name.startsWith("bundleRelease") ||
+            it.name == "validateSigningRelease" ||
+            it.name == "preReleaseBuild"
+    }.configureEach {
+        doFirst {
+            throw GradleException(
+                "Missing android/keystore.properties for release signing. See README.md to generate android/keystore/rubina-release.jks.",
+            )
+        }
+    }
 }

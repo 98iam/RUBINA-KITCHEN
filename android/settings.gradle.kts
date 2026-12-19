@@ -22,5 +22,6 @@ dependencyResolutionManagement {
 rootProject.name = "RubinaKitchen"
 include(":core:design")
 include(":core:network")
+include(":core:update")
 include(":app-customer")
 include(":app-kitchen")

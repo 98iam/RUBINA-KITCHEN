@@ -119,6 +119,7 @@ import com.rubinakitchen.design.VegNonVegBadge
 import com.rubinakitchen.design.rubina
 import com.rubinakitchen.network.MenuItemDto
 import com.rubinakitchen.network.OrderDto
+import com.rubinakitchen.update.AppUpdateHost
 
 private const val DISH_FALLBACK_IMAGE =
     "https://images.unsplash.com/photo-1567337710282-00832b415979?w=900&q=80"
@@ -182,6 +183,7 @@ class MainActivity : ComponentActivity() {
             }
 
             RubinaTheme(darkTheme = isDark) {
+                Box(modifier = Modifier.fillMaxSize()) {
                 if (user == null) {
                     PartnerLoginScreen(
                         loading = ui.loading,
@@ -323,6 +325,8 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+                }
+                AppUpdateHost(appKey = "kitchen")
                 }
             }
         }
