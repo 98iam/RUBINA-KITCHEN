@@ -19,49 +19,56 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rubinakitchen.design.R
 
 /**
- * RUBINA KITCHEN — "Warm Ghar" design system.
+ * RUBINA KITCHEN — "Monochrome Editorial" design system.
  *
- * Cream paper, saffron, forest green and a warm serif.
- * DM Serif Display is used only for greetings / big titles; Poppins carries everything else.
+ * Pure gallery-white surfaces, deep obsidian ink, alabaster tonal washes,
+ * and fine 1px hairlines so home-cooked food photography carries all the color.
+ * Instrument Serif is used for display / headings; Inter for UI copy;
+ * JetBrains Mono for tabular prices, order codes, and counters.
  */
 
 object RubinaFonts {
     val Display: FontFamily = FontFamily(
-        Font(R.font.dm_serif_display, FontWeight.Normal),
+        Font(R.font.instrument_serif_regular, FontWeight.Normal),
     )
 
     val Sans: FontFamily = FontFamily(
-        Font(R.font.poppins_regular, FontWeight.Normal),
-        Font(R.font.poppins_medium, FontWeight.Medium),
-        Font(R.font.poppins_semibold, FontWeight.SemiBold),
-        Font(R.font.poppins_bold, FontWeight.Bold),
-        Font(R.font.poppins_extrabold, FontWeight.ExtraBold),
+        Font(R.font.inter_regular, FontWeight.Normal),
+        Font(R.font.inter_medium, FontWeight.Medium),
+        Font(R.font.inter_semibold, FontWeight.SemiBold),
+        Font(R.font.inter_bold, FontWeight.Bold),
+        Font(R.font.inter_extrabold, FontWeight.ExtraBold),
+    )
+
+    val Mono: FontFamily = FontFamily(
+        Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
+        Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
     )
 }
 
 /** Raw brand palette (kept for places that need literal brand colors). */
 object RubinaColors {
-    val Saffron = Color(0xFFD9640F)
-    val SaffronDeep = Color(0xFFA94A06)
-    val SaffronSoft = Color(0xFFFBE2C9)
-    val Forest = Color(0xFF14532D)
-    val ForestDeep = Color(0xFF0B3B1F)
-    val ForestSoft = Color(0xFFDDF1E2)
-    val Terracotta = Color(0xFFB4442F)
-    val TerracottaSoft = Color(0xFFF8DED7)
-    val Gold = Color(0xFFE9A23B)
-    val Cream = Color(0xFFFAF3E7)
-    val Ink = Color(0xFF221A11)
-    val VegGreen = Color(0xFF2F7D32)
-    val NonVegRed = Color(0xFFB3261E)
+    val Saffron = Color(0xFF0A0A0A)
+    val SaffronDeep = Color(0xFF18181B)
+    val SaffronSoft = Color(0xFFF4F4F5)
+    val Forest = Color(0xFF0A0A0A)
+    val ForestDeep = Color(0xFF18181B)
+    val ForestSoft = Color(0xFFF4F4F5)
+    val Terracotta = Color(0xFFDC2626)
+    val TerracottaSoft = Color(0xFFFEE2E2)
+    val Gold = Color(0xFF18181B)
+    val Cream = Color(0xFFFFFFFF)
+    val Ink = Color(0xFF0A0A0A)
+    val VegGreen = Color(0xFF16A34A)
+    val NonVegRed = Color(0xFFDC2626)
 }
 
 /**
  * Extra semantic tokens that Material 3's ColorScheme has no slot for.
  * Read with [MaterialTheme.rubina].
+ * Property names are preserved for compatibility across app modules.
  */
 @Immutable
 data class RubinaExtra(
@@ -85,158 +92,158 @@ data class RubinaExtra(
 )
 
 private val LightExtra = RubinaExtra(
-    saffron = Color(0xFFD9640F),
-    saffronDeep = Color(0xFFA94A06),
-    saffronSoft = Color(0xFFFBE2C9),
-    forest = Color(0xFF14532D),
-    forestDeep = Color(0xFF0B3B1F),
-    forestSoft = Color(0xFFDDF1E2),
-    terracotta = Color(0xFFB4442F),
-    terracottaSoft = Color(0xFFF8DED7),
-    gold = Color(0xFFE9A23B),
-    veg = Color(0xFF2F7D32),
-    nonVeg = Color(0xFFB3261E),
-    hairline = Color(0xFFE9DBC6),
-    raised = Color(0xFFFFFDF9),
-    ink = Color(0xFF221A11),
-    inkMuted = Color(0xFF6F6353),
-    paper = Color(0xFFFAF3E7),
+    saffron = Color(0xFF0A0A0A),
+    saffronDeep = Color(0xFF18181B),
+    saffronSoft = Color(0xFFF4F4F5),
+    forest = Color(0xFF0A0A0A),
+    forestDeep = Color(0xFF18181B),
+    forestSoft = Color(0xFFF4F4F5),
+    terracotta = Color(0xFFDC2626),
+    terracottaSoft = Color(0xFFFEE2E2),
+    gold = Color(0xFF18181B),
+    veg = Color(0xFF16A34A),
+    nonVeg = Color(0xFFDC2626),
+    hairline = Color(0xFFE4E4E7),
+    raised = Color(0xFFFFFFFF),
+    ink = Color(0xFF0A0A0A),
+    inkMuted = Color(0xFF6F6F78),
+    paper = Color(0xFFFFFFFF),
     isDark = false,
 )
 
 private val DarkExtra = RubinaExtra(
-    saffron = Color(0xFFFFA95C),
-    saffronDeep = Color(0xFFFFC08A),
-    saffronSoft = Color(0xFF3B2613),
-    forest = Color(0xFF8FD6A5),
-    forestDeep = Color(0xFFA9E5BC),
-    forestSoft = Color(0xFF16301F),
-    terracotta = Color(0xFFEE9A85),
-    terracottaSoft = Color(0xFF3B1F19),
-    gold = Color(0xFFF2B95E),
-    veg = Color(0xFF7BD88F),
-    nonVeg = Color(0xFFFF9B8F),
-    hairline = Color(0xFF3A2F22),
-    raised = Color(0xFF1F1810),
-    ink = Color(0xFFF7EEE1),
-    inkMuted = Color(0xFFB6A794),
-    paper = Color(0xFF141009),
+    saffron = Color(0xFFF4F4F5),
+    saffronDeep = Color(0xFFFAFAFA),
+    saffronSoft = Color(0xFF1C1C1F),
+    forest = Color(0xFFF4F4F5),
+    forestDeep = Color(0xFFFAFAFA),
+    forestSoft = Color(0xFF1C1C1F),
+    terracotta = Color(0xFFF87171),
+    terracottaSoft = Color(0xFF3F1515),
+    gold = Color(0xFFF4F4F5),
+    veg = Color(0xFF22C55E),
+    nonVeg = Color(0xFFF87171),
+    hairline = Color(0xFF27272A),
+    raised = Color(0xFF111113),
+    ink = Color(0xFFFAFAFA),
+    inkMuted = Color(0xFFA1A1AA),
+    paper = Color(0xFF0A0A0A),
     isDark = true,
 )
 
 private val LocalRubinaExtra = staticCompositionLocalOf { LightExtra }
 
-/** Warm Ghar semantic colors, e.g. `MaterialTheme.rubina.saffron`. */
+/** Monochrome Editorial semantic colors, e.g. `MaterialTheme.rubina.ink`. */
 val MaterialTheme.rubina: RubinaExtra
     @Composable
     @ReadOnlyComposable
     get() = LocalRubinaExtra.current
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFFD9640F),
+    primary = Color(0xFF0A0A0A),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFBE2C9),
-    onPrimaryContainer = Color(0xFF7A3402),
-    inversePrimary = Color(0xFFFFB783),
-    secondary = Color(0xFF14532D),
+    primaryContainer = Color(0xFF18181B),
+    onPrimaryContainer = Color(0xFFFFFFFF),
+    inversePrimary = Color(0xFFFFFFFF),
+    secondary = Color(0xFF52525B),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFDDF1E2),
-    onSecondaryContainer = Color(0xFF0B3B1F),
-    tertiary = Color(0xFFB4442F),
+    secondaryContainer = Color(0xFFF4F4F5),
+    onSecondaryContainer = Color(0xFF0A0A0A),
+    tertiary = Color(0xFF27272A),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFF8DED7),
-    onTertiaryContainer = Color(0xFF5C1E12),
-    background = Color(0xFFFAF3E7),
-    onBackground = Color(0xFF221A11),
-    surface = Color(0xFFFFFDF9),
-    onSurface = Color(0xFF221A11),
-    surfaceVariant = Color(0xFFF6ECDD),
-    onSurfaceVariant = Color(0xFF6F6353),
-    surfaceTint = Color(0xFFD9640F),
-    inverseSurface = Color(0xFF322A20),
-    inverseOnSurface = Color(0xFFFBF1E4),
-    error = Color(0xFFB3261E),
+    tertiaryContainer = Color(0xFFF4F4F5),
+    onTertiaryContainer = Color(0xFF18181B),
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF0A0A0A),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF0A0A0A),
+    surfaceVariant = Color(0xFFF4F4F5),
+    onSurfaceVariant = Color(0xFF6F6F78),
+    surfaceTint = Color(0xFF0A0A0A),
+    inverseSurface = Color(0xFF18181B),
+    inverseOnSurface = Color(0xFFFFFFFF),
+    error = Color(0xFFDC2626),
     onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFF8DED7),
-    onErrorContainer = Color(0xFF5C1E12),
-    outline = Color(0xFF8A7A64),
-    outlineVariant = Color(0xFFE9DBC6),
+    errorContainer = Color(0xFFFEE2E2),
+    onErrorContainer = Color(0xFF991B1B),
+    outline = Color(0xFF71717A),
+    outlineVariant = Color(0xFFE4E4E7),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFFFFFDF9),
-    surfaceDim = Color(0xFFEFE4D2),
+    surfaceBright = Color(0xFFFFFFFF),
+    surfaceDim = Color(0xFFE4E4E7),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFFFDF9),
-    surfaceContainer = Color(0xFFF8EFE1),
-    surfaceContainerHigh = Color(0xFFF3E8D6),
-    surfaceContainerHighest = Color(0xFFEFE2CD),
+    surfaceContainerLow = Color(0xFFF7F7F5),
+    surfaceContainer = Color(0xFFF4F4F5),
+    surfaceContainerHigh = Color(0xFFE4E4E7),
+    surfaceContainerHighest = Color(0xFFD4D4D8),
 )
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFFFA95C),
-    onPrimary = Color(0xFF4B2300),
-    primaryContainer = Color(0xFF3B2613),
-    onPrimaryContainer = Color(0xFFFFD9B8),
-    inversePrimary = Color(0xFFA94A06),
-    secondary = Color(0xFF8FD6A5),
-    onSecondary = Color(0xFF0A3418),
-    secondaryContainer = Color(0xFF16301F),
-    onSecondaryContainer = Color(0xFFAEECC2),
-    tertiary = Color(0xFFEE9A85),
-    onTertiary = Color(0xFF4A1508),
-    tertiaryContainer = Color(0xFF3B1F19),
-    onTertiaryContainer = Color(0xFFFFD9D0),
-    background = Color(0xFF141009),
-    onBackground = Color(0xFFF7EEE1),
-    surface = Color(0xFF1F1810),
-    onSurface = Color(0xFFF7EEE1),
-    surfaceVariant = Color(0xFF2A2117),
-    onSurfaceVariant = Color(0xFFC9B9A3),
-    surfaceTint = Color(0xFFFFA95C),
-    inverseSurface = Color(0xFFF7EEE1),
-    inverseOnSurface = Color(0xFF322A20),
-    error = Color(0xFFFFB4A8),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF5C1E12),
-    onErrorContainer = Color(0xFFFFDAD5),
-    outline = Color(0xFF8B7B66),
-    outlineVariant = Color(0xFF3A2F22),
+    primary = Color(0xFFF4F4F5),
+    onPrimary = Color(0xFF0A0A0A),
+    primaryContainer = Color(0xFF27272A),
+    onPrimaryContainer = Color(0xFFFAFAFA),
+    inversePrimary = Color(0xFF0A0A0A),
+    secondary = Color(0xFFA1A1AA),
+    onSecondary = Color(0xFF0A0A0A),
+    secondaryContainer = Color(0xFF1C1C1F),
+    onSecondaryContainer = Color(0xFFFAFAFA),
+    tertiary = Color(0xFFD4D4D8),
+    onTertiary = Color(0xFF0A0A0A),
+    tertiaryContainer = Color(0xFF1C1C1F),
+    onTertiaryContainer = Color(0xFFFAFAFA),
+    background = Color(0xFF0A0A0A),
+    onBackground = Color(0xFFFAFAFA),
+    surface = Color(0xFF111113),
+    onSurface = Color(0xFFFAFAFA),
+    surfaceVariant = Color(0xFF18181B),
+    onSurfaceVariant = Color(0xFFA1A1AA),
+    surfaceTint = Color(0xFFF4F4F5),
+    inverseSurface = Color(0xFFFAFAFA),
+    inverseOnSurface = Color(0xFF18181B),
+    error = Color(0xFFF87171),
+    onError = Color(0xFF450A0A),
+    errorContainer = Color(0xFF3F1515),
+    onErrorContainer = Color(0xFFFECACA),
+    outline = Color(0xFF52525B),
+    outlineVariant = Color(0xFF27272A),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF2A2117),
-    surfaceDim = Color(0xFF141009),
-    surfaceContainerLowest = Color(0xFF181209),
-    surfaceContainerLow = Color(0xFF1F1810),
-    surfaceContainer = Color(0xFF241C13),
-    surfaceContainerHigh = Color(0xFF2A2117),
-    surfaceContainerHighest = Color(0xFF33291E),
+    surfaceBright = Color(0xFF18181B),
+    surfaceDim = Color(0xFF09090B),
+    surfaceContainerLowest = Color(0xFF09090B),
+    surfaceContainerLow = Color(0xFF141416),
+    surfaceContainer = Color(0xFF18181B),
+    surfaceContainerHigh = Color(0xFF27272A),
+    surfaceContainerHighest = Color(0xFF3F3F46),
 )
 
 private val RubinaTypography = Typography(
-    // Display & headings — warm serif
-    displayLarge = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 42.sp, lineHeight = 46.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.4).sp),
-    displayMedium = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.3).sp),
-    displaySmall = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.2).sp),
-    headlineLarge = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.2).sp),
-    headlineMedium = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.1).sp),
-    headlineSmall = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.Normal),
-    // Titles & body — Poppins
+    // Display & headings — Instrument Serif
+    displayLarge = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 40.sp, lineHeight = 44.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.5).sp),
+    displayMedium = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.4).sp),
+    displaySmall = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.4).sp),
+    headlineLarge = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.25).sp),
+    headlineMedium = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Normal, letterSpacing = (-0.15).sp),
+    headlineSmall = TextStyle(fontFamily = RubinaFonts.Display, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
+    // Titles & body — Inter
     titleLarge = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold),
-    titleSmall = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 15.sp, lineHeight = 23.sp, fontWeight = FontWeight.Normal),
-    bodyMedium = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
-    bodySmall = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 11.5.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal),
-    labelLarge = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.1.sp),
-    labelMedium = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp),
-    labelSmall = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp),
+    titleMedium = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
+    titleSmall = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    bodyLarge = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal),
+    bodyMedium = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal),
+    bodySmall = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.1.sp),
+    labelLarge = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.sp),
+    labelMedium = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.25.sp),
+    labelSmall = TextStyle(fontFamily = RubinaFonts.Sans, fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.25.sp),
 )
 
-val MonoFont = FontFamily.Monospace
+val MonoFont: FontFamily = RubinaFonts.Mono
 
 private val RubinaShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 

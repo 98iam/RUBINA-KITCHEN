@@ -213,9 +213,9 @@ fun ItemDetailsScreen(
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                0f to Color(0x55140E06),
+                                0f to Color(0x550A0A0A),
                                 0.4f to Color.Transparent,
-                                1f to Color(0x33140E06),
+                                1f to Color(0x330A0A0A),
                             ),
                         ),
                 )
@@ -870,9 +870,9 @@ fun CheckoutScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(13.dp),
-                            color = rubina.forest,
-                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(42.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -1537,8 +1537,7 @@ fun OrderTrackingScreen(
                                         else -> MaterialTheme.colorScheme.surface
                                     },
                                     contentColor = when {
-                                        current -> MaterialTheme.colorScheme.onPrimary
-                                        done -> MaterialTheme.colorScheme.onSecondary
+                                        current || done -> MaterialTheme.colorScheme.onPrimary
                                         else -> rubina.inkMuted
                                     },
                                     border = if (!done && !current) BorderStroke(1.5.dp, rubina.hairline) else null,
@@ -1595,8 +1594,8 @@ fun OrderTrackingScreen(
                             onClick = { onCallRider(order.riderPhone) },
                             enabled = order.riderPhone.isNotBlank(),
                             shape = CircleShape,
-                            color = rubina.forest,
-                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(42.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {

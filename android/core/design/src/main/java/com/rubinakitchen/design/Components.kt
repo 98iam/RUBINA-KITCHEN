@@ -64,6 +64,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 /* ------------------------------------------------------------------ */
 /*  Surfaces                                                           */
@@ -79,7 +81,7 @@ fun RubinaCard(
     val rubina = MaterialTheme.rubina
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, borderColor ?: rubina.hairline),
@@ -97,9 +99,10 @@ fun RubinaErrorBanner(
     val rubina = MaterialTheme.rubina
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = rubina.terracottaSoft,
         contentColor = rubina.terracotta,
+        border = BorderStroke(1.dp, rubina.terracotta.copy(alpha = 0.25f)),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -129,10 +132,12 @@ fun RubinaDivider(modifier: Modifier = Modifier) {
 @Composable
 fun VegNonVegBadge(isVeg: Boolean, modifier: Modifier = Modifier) {
     val color = if (isVeg) MaterialTheme.rubina.veg else MaterialTheme.rubina.nonVeg
+    val label = if (isVeg) "Vegetarian" else "Non-vegetarian"
     Box(
         modifier = modifier
             .size(14.dp)
-            .border(1.5.dp, color, RoundedCornerShape(3.5.dp)),
+            .semantics { contentDescription = label }
+            .border(1.5.dp, color, RoundedCornerShape(3.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -151,8 +156,9 @@ fun RubinaPill(
     container: Color = MaterialTheme.colorScheme.surfaceVariant,
     content: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     icon: ImageVector? = null,
+    border: BorderStroke? = null,
 ) {
-    Surface(shape = CircleShape, color = container, contentColor = content, modifier = modifier) {
+    Surface(shape = CircleShape, color = container, contentColor = content, border = border, modifier = modifier) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -166,11 +172,17 @@ fun RubinaPill(
     }
 }
 
-/** Live / open indicator with a status dot. */
+/** Live / open indicator with a semantic green status dot and hairline border. */
 @Composable
 fun LivePill(text: String, modifier: Modifier = Modifier) {
     val rubina = MaterialTheme.rubina
-    Surface(shape = CircleShape, color = rubina.forestSoft, contentColor = rubina.forest, modifier = modifier) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = rubina.ink,
+        border = BorderStroke(1.dp, rubina.hairline),
+        modifier = modifier,
+    ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -190,16 +202,16 @@ fun LivePill(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun OrderStatusPill(status: String, modifier: Modifier = Modifier) {
     val rubina = MaterialTheme.rubina
-    val (container, content) = when (status.uppercase()) {
-        "PENDING" -> rubina.saffronSoft to rubina.saffronDeep
-        "ACCEPTED", "PREPARING" -> rubina.forestSoft to rubina.forest
-        "OUT_FOR_DELIVERY" -> rubina.saffronSoft to rubina.saffronDeep
-        "DELIVERED" -> rubina.forestSoft to rubina.forest
-        "CANCELLED", "REJECTED" -> rubina.terracottaSoft to rubina.terracotta
-        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
+    val cs = MaterialTheme.colorScheme
+    val (container, content, border) = when (status.uppercase()) {
+        "PENDING" -> Triple(cs.surfaceVariant, rubina.ink, BorderStroke(1.dp, rubina.hairline))
+        "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY" -> Triple(cs.primary, cs.onPrimary, null)
+        "DELIVERED" -> Triple(cs.surface, rubina.inkMuted, BorderStroke(1.dp, rubina.hairline))
+        "CANCELLED" -> Triple(rubina.terracottaSoft, rubina.terracotta, null)
+        else -> Triple(cs.surfaceVariant, cs.onSurfaceVariant, BorderStroke(1.dp, rubina.hairline))
     }
     val label = status.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
-    RubinaPill(text = label, container = container, content = content, modifier = modifier)
+    RubinaPill(text = label, container = container, content = content, border = border, modifier = modifier)
 }
 
 @Composable
@@ -211,13 +223,14 @@ fun RubinaChip(
     leadingIcon: ImageVector? = null,
 ) {
     val rubina = MaterialTheme.rubina
+    val cs = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         modifier = modifier,
         shape = CircleShape,
-        color = if (selected) rubina.forest else MaterialTheme.colorScheme.surface,
-        contentColor = if (selected) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurfaceVariant,
-        border = BorderStroke(1.dp, if (selected) rubina.forest else rubina.hairline),
+        color = if (selected) cs.primary else cs.surface,
+        contentColor = if (selected) cs.onPrimary else cs.onSurfaceVariant,
+        border = BorderStroke(1.dp, if (selected) cs.primary else rubina.hairline),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
@@ -269,7 +282,8 @@ fun RubinaPrimaryButton(
         modifier = modifier
             .fillMaxWidth()
             .height(52.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = CircleShape,
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = container,
             contentColor = content,
@@ -294,15 +308,14 @@ fun RubinaForestButton(
     enabled: Boolean = true,
     icon: ImageVector? = null,
 ) {
-    val rubina = MaterialTheme.rubina
     RubinaPrimaryButton(
         text = text,
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         icon = icon,
-        container = rubina.forest,
-        content = MaterialTheme.colorScheme.onSecondary,
+        container = MaterialTheme.colorScheme.primary,
+        content = MaterialTheme.colorScheme.onPrimary,
     )
 }
 
@@ -321,8 +334,8 @@ fun RubinaOutlinedButton(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.5.dp, rubina.hairline),
+        shape = CircleShape,
+        border = BorderStroke(1.dp, rubina.hairline),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -369,9 +382,10 @@ fun RubinaSoftButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
+        shape = CircleShape,
         color = container,
         contentColor = content,
+        border = if (tone == SoftTone.Terra) null else BorderStroke(1.dp, rubina.hairline),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -425,24 +439,25 @@ fun QuantityStepper(
     val rubina = MaterialTheme.rubina
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = rubina.saffronSoft,
-        contentColor = rubina.saffronDeep,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        contentColor = rubina.ink,
+        border = BorderStroke(1.dp, rubina.hairline),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onDecrease, modifier = Modifier.size(32.dp)) {
-                Text("−", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("−", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
             }
             Text(
                 text = "$quantity",
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(fontFamily = MonoFont, fontFeatureSettings = "tnum"),
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
             IconButton(onClick = onIncrease, modifier = Modifier.size(32.dp)) {
-                Text("+", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("+", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -590,18 +605,18 @@ fun RubinaField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         singleLine = singleLine,
         minLines = if (singleLine) 1 else minLines,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(12.dp),
         textStyle = MaterialTheme.typography.bodyLarge,
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = MaterialTheme.colorScheme.onSurface,
             unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
             focusedContainerColor = MaterialTheme.colorScheme.surface,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-            focusedBorderColor = rubina.saffron,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            focusedBorderColor = rubina.ink,
             unfocusedBorderColor = rubina.hairline,
-            focusedLabelColor = rubina.saffronDeep,
+            focusedLabelColor = rubina.ink,
             unfocusedLabelColor = rubina.inkMuted,
-            cursorColor = rubina.saffron,
+            cursorColor = rubina.ink,
             focusedPlaceholderColor = rubina.inkMuted,
             unfocusedPlaceholderColor = rubina.inkMuted,
         ),
@@ -636,9 +651,10 @@ fun SummaryRow(
         Spacer(Modifier.width(12.dp))
         Text(
             text = value,
-            style = if (emphasize) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium,
+            style = (if (emphasize) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyMedium)
+                .copy(fontFamily = MonoFont, fontFeatureSettings = "tnum"),
             color = valueColor,
-            fontWeight = if (emphasize) FontWeight.Bold else FontWeight.SemiBold,
+            fontWeight = if (emphasize) FontWeight.SemiBold else FontWeight.Medium,
         )
     }
 }
@@ -648,10 +664,10 @@ fun AvatarBadge(
     name: String,
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
-    container: Color = MaterialTheme.rubina.forest,
-    content: Color = MaterialTheme.colorScheme.onSecondary,
+    container: Color = MaterialTheme.colorScheme.primary,
+    content: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    Surface(shape = RoundedCornerShape(15.dp), color = container, contentColor = content, modifier = modifier.size(size)) {
+    Surface(shape = CircleShape, color = container, contentColor = content, modifier = modifier.size(size)) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = name.trim().firstOrNull()?.uppercase() ?: "R",
@@ -673,7 +689,7 @@ fun StickyBottomBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 14.dp,
+        shadowElevation = 0.dp,
         tonalElevation = 0.dp,
     ) {
         Column {
@@ -693,21 +709,22 @@ fun PillTabs(
     modifier: Modifier = Modifier,
 ) {
     val rubina = MaterialTheme.rubina
+    val cs = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface,
+        shape = CircleShape,
+        color = cs.surfaceContainerLow,
         border = BorderStroke(1.dp, rubina.hairline),
     ) {
-        Row(modifier = Modifier.padding(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             tabs.forEachIndexed { idx, label ->
                 val selected = idx == selectedIndex
                 Surface(
                     onClick = { onSelect(idx) },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (selected) rubina.saffronSoft else Color.Transparent,
-                    contentColor = if (selected) rubina.saffronDeep else rubina.inkMuted,
+                    shape = CircleShape,
+                    color = if (selected) cs.primary else Color.Transparent,
+                    contentColor = if (selected) cs.onPrimary else rubina.inkMuted,
                 ) {
                     Box(modifier = Modifier.padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
                         Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
@@ -735,9 +752,14 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Surface(shape = RoundedCornerShape(26.dp), color = rubina.saffronSoft, modifier = Modifier.size(84.dp)) {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = BorderStroke(1.dp, rubina.hairline),
+            modifier = Modifier.size(80.dp),
+        ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = rubina.saffronDeep, modifier = Modifier.size(38.dp))
+                Icon(icon, contentDescription = null, tint = rubina.ink, modifier = Modifier.size(34.dp))
             }
         }
         Spacer(Modifier.height(4.dp))

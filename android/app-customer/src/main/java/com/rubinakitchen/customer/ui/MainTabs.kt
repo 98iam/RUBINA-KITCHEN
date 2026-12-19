@@ -126,13 +126,13 @@ fun CustomerBottomNav(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        shape = RoundedCornerShape(24.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.rubina.hairline),
-        shadowElevation = 16.dp,
+        shadowElevation = 0.dp,
     ) {
-        Row(modifier = Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
             NavItem("Home", Icons.Default.Home, currentRoute == "home") { onNavigate("home") }
             NavItem("Orders", Icons.Default.ReceiptLong, currentRoute == "orders") { onNavigate("orders") }
             NavItem("Cart", Icons.Default.ShoppingBag, currentRoute == "cart", badge = cartCount) { onNavigate("cart") }
@@ -150,12 +150,13 @@ private fun RowScope.NavItem(
     onClick: () -> Unit,
 ) {
     val rubina = MaterialTheme.rubina
+    val cs = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         modifier = Modifier.weight(1f),
-        shape = RoundedCornerShape(16.dp),
-        color = if (active) rubina.saffronSoft else Color.Transparent,
-        contentColor = if (active) rubina.saffronDeep else rubina.inkMuted,
+        shape = CircleShape,
+        color = if (active) cs.primary else Color.Transparent,
+        contentColor = if (active) cs.onPrimary else rubina.inkMuted,
     ) {
         Column(
             modifier = Modifier.padding(vertical = 8.dp),
@@ -484,8 +485,8 @@ private fun HeroSpecialCard(
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.42f to Color(0x33140E06),
-                        1f to Color(0xE0140E06),
+                        0.42f to Color(0x330A0A0A),
+                        1f to Color(0xE00A0A0A),
                     ),
                 ),
         )
@@ -547,8 +548,8 @@ private fun HeroSpecialCard(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.Schedule, contentDescription = null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(14.dp))
                 Text(
-                    "${item.prepMins}–${item.prepMins + 5} min  ·  ₹${item.priceInr}",
-                    style = MaterialTheme.typography.labelMedium,
+                    "${item.prepMins}–${item.prepMins + 5} min · ₹${item.priceInr}",
+                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = MonoFont, fontFeatureSettings = "tnum"),
                     color = Color.White.copy(alpha = 0.95f),
                 )
             }
@@ -557,14 +558,15 @@ private fun HeroSpecialCard(
         Surface(
             onClick = onAdd,
             enabled = inStock,
-            shape = RoundedCornerShape(16.dp),
-            color = if (inStock) rubina.saffron else Color(0xFF9E9E9E),
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shadowElevation = 10.dp,
+            shape = CircleShape,
+            color = if (inStock) rubina.saffron else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = if (inStock) MaterialTheme.colorScheme.onPrimary else rubina.inkMuted,
+            shadowElevation = 0.dp,
+            border = if (inStock) null else BorderStroke(1.dp, rubina.hairline),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(14.dp)
-                .size(50.dp),
+                .size(48.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Add, contentDescription = "Add ${item.name}", modifier = Modifier.size(24.dp))
@@ -692,13 +694,13 @@ fun MenuScreen(
                 Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp)) {
                     Surface(
                         onClick = onOpenCart,
-                        shape = RoundedCornerShape(20.dp),
-                        color = rubina.forest,
-                        contentColor = MaterialTheme.colorScheme.onSecondary,
-                        shadowElevation = 14.dp,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shadowElevation = 0.dp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(58.dp),
+                            .height(56.dp),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 18.dp),

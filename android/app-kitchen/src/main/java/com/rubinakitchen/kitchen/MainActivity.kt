@@ -451,9 +451,9 @@ private fun PartnerLoginScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = rubina.forest,
-                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(42.dp),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
@@ -829,9 +829,9 @@ private fun RubinaForestButtonCompact(
     val rubina = MaterialTheme.rubina
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = rubina.forest,
-        contentColor = MaterialTheme.colorScheme.onSecondary,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),

@@ -264,7 +264,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                                     Brush.verticalGradient(
                                         0f to Color.Transparent,
                                         0.55f to Color.Transparent,
-                                        1f to Color(0xCC140E06),
+                                        1f to Color(0xCC0A0A0A),
                                     ),
                                 ),
                         )
