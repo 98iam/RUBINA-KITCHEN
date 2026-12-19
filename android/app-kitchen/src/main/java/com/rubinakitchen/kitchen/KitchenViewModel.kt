@@ -1,6 +1,5 @@
 package com.rubinakitchen.kitchen
 
-import android.annotation.SuppressLint
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -9,7 +8,6 @@ import android.net.Uri
 import android.util.Base64
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.google.android.gms.location.LocationServices
 import com.google.firebase.messaging.FirebaseMessaging
 import com.rubinakitchen.network.CategoryDto
 import com.rubinakitchen.network.KitchenSettingsDto
@@ -55,9 +53,13 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
     val ui: StateFlow<KitchenUiState> = _ui.asStateFlow()
 
     private var wsJob: Job? = null
-    private var gpsJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            DriverLocationService.activeOrderId.collect { activeId ->
+                _ui.update { it.copy(broadcastingOrderId = activeId) }
+            }
+        }
         viewModelScope.launch {
             user.collect { u ->
                 if (u != null) {
@@ -116,7 +118,7 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
                 }
                 .onFailure { e ->
                     wsJob?.cancel()
-                    gpsJob?.cancel()
+                    stopDriverGps()
                     _ui.update { it.copy(loading = false, error = e.message) }
                 }
         }
@@ -124,7 +126,7 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
 
     fun logout() {
         wsJob?.cancel()
-        gpsJob?.cancel()
+        stopDriverGps()
         _ui.value = KitchenUiState()
         viewModelScope.launch { session.clearAuth() }
     }
@@ -154,7 +156,7 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             runCatching { api.updateOrderStatus(orderId, status) }
                 .onSuccess {
-                    if (status == "DELIVERED" && _ui.value.broadcastingOrderId == orderId) {
+                    if ((status == "DELIVERED" || status == "CANCELLED") && _ui.value.broadcastingOrderId == orderId) {
                         stopDriverGps()
                     }
                     refreshOrders()
@@ -321,27 +323,11 @@ class KitchenViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    @SuppressLint("MissingPermission")
     fun startDriverGps(orderId: String) {
-        gpsJob?.cancel()
-        _ui.update { it.copy(broadcastingOrderId = orderId) }
-        val fused = LocationServices.getFusedLocationProviderClient(getApplication<Application>())
-        gpsJob = viewModelScope.launch {
-            while (isActive) {
-                fused.lastLocation.addOnSuccessListener { loc ->
-                    if (loc != null) {
-                        viewModelScope.launch {
-                            api.pushDriverLocation(orderId, loc.latitude, loc.longitude, 12)
-                        }
-                    }
-                }
-                delay(5000)
-            }
-        }
+        DriverLocationService.start(getApplication(), orderId)
     }
 
     fun stopDriverGps() {
-        gpsJob?.cancel()
-        _ui.update { it.copy(broadcastingOrderId = null) }
+        DriverLocationService.stop(getApplication())
     }
 }

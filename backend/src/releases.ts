@@ -9,21 +9,21 @@ export interface AppRelease {
 
 export const APP_RELEASES: Record<'customer' | 'kitchen', AppRelease> = {
   customer: {
-    versionCode: 4,
-    versionName: '1.2.1',
+    versionCode: 5,
+    versionName: '1.2.2',
     apkUrl:
-      'https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.2.1/RUBINA-KITCHEN-Customer.apk',
-    sha256: '9d8cbc14d693b5c39f0e4a65286ce6706fe0466a44b0891e494a27ad763f214f',
+      'https://rubina-kitchen-api.rubina-kitchen-98iam.workers.dev/downloads/RUBINA-KITCHEN-Customer.apk',
+    sha256: 'c12b3a9aac04fe89a61a82b8a9a1813e929da0bd8b0a3b3001c2cd35dcd4df24',
     sizeBytes: 16321161,
-    notes: 'Fixed Add Address map, GPS accuracy checks, order tracking status/rider display, and address formatting.',
+    notes: 'Fixed pending/accepted order tracking messages and switched updates to fast Cloudflare downloads.',
   },
   kitchen: {
-    versionCode: 4,
-    versionName: '1.2.1',
+    versionCode: 5,
+    versionName: '1.2.2',
     apkUrl:
-      'https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.2.1/RUBINA-KITCHEN-Partner.apk',
-    sha256: '21a483a49ce0844b02b8b58397e3497ce54dac0ae04b0978a0d6f268c56efa0b',
-    sizeBytes: 14551805,
-    notes: 'Added GPS freshness/accuracy checks and confirmation dialog when setting the kitchen base location.',
+      'https://rubina-kitchen-api.rubina-kitchen-98iam.workers.dev/downloads/RUBINA-KITCHEN-Partner.apk',
+    sha256: 'b9f92b907b28b4b761bb18af69aee6b939dee10f90f986fbcf8e6a0baa9ec1ad',
+    sizeBytes: 14551905,
+    notes: 'Live GPS now runs as a foreground service so tracking stays active in Google Maps, plus fast Cloudflare updates.',
   },
 };

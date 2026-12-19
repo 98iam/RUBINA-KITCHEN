@@ -1617,7 +1617,9 @@ private fun DriverModeBody(
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                 }
-                LivePill("Live GPS sharing")
+                if (ui.broadcastingOrderId != null) {
+                    LivePill("Live GPS sharing")
+                }
             }
         }
         items(deliveries, key = { it.id }) { ord ->
@@ -1693,7 +1695,14 @@ private fun DriverModeBody(
                         text = "Maps",
                         icon = Icons.Default.Map,
                         tone = SoftTone.Forest,
-                        onClick = { onOpenMaps(ord.lat, ord.lng, ord.addressSnapshot) },
+                        onClick = {
+                            val hasLoc = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                            if (ord.status == "OUT_FOR_DELIVERY" && !broadcasting && hasLoc) {
+                                vm.startDriverGps(ord.id)
+                            }
+                            onOpenMaps(ord.lat, ord.lng, ord.addressSnapshot)
+                        },
                         modifier = Modifier.weight(1f),
                     )
                     RubinaSoftButton(
@@ -1718,19 +1727,10 @@ private fun DriverModeBody(
                     ) {
                         Icon(Icons.Default.MyLocation, contentDescription = null, tint = rubina.forest, modifier = Modifier.size(16.dp))
                         Text(
-                            "Live location is being shared with the customer.",
+                            "Live location stays active while you use Google Maps.",
                             style = MaterialTheme.typography.bodySmall,
                             color = rubina.forest,
                             modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            "Stop",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = rubina.terracotta,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { vm.stopDriverGps() }
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
                         )
                     }
                     Spacer(Modifier.height(10.dp))
@@ -1748,7 +1748,8 @@ private fun DriverModeBody(
                                 vm.stopDriverGps()
                             } else {
                                 val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                                if (fine) {
+                                val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                if (fine || coarse) {
                                     vm.startDriverGps(ord.id)
                                 } else {
                                     pendingGpsOrderId = ord.id

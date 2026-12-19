@@ -1459,7 +1459,8 @@ fun OrderPlacedScreen(
 /* ------------------------------------------------------------------ */
 
 private fun trackingTitle(status: String): String = when (status) {
-    "PENDING", "ACCEPTED" -> "Order confirmed"
+    "PENDING" -> "Order placed"
+    "ACCEPTED" -> "Order confirmed"
     "PREPARING" -> "Cooking fresh"
     "OUT_FOR_DELIVERY" -> "On the way"
     "DELIVERED" -> "Delivered"
@@ -1468,7 +1469,8 @@ private fun trackingTitle(status: String): String = when (status) {
 }
 
 private fun trackingSubtitle(order: OrderDto): String = when (order.status) {
-    "PENDING", "ACCEPTED" -> "The kitchen is reviewing your order."
+    "PENDING" -> "Waiting for the kitchen to confirm your order."
+    "ACCEPTED" -> "The kitchen has accepted your order and will start cooking soon."
     "PREPARING" -> "Your meal is being prepared fresh in the kitchen."
     "OUT_FOR_DELIVERY" -> "${order.riderName} is bringing your meal over."
     "DELIVERED" -> "Enjoy your meal! Cash collected at the door."

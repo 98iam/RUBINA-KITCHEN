@@ -94,7 +94,7 @@ async function hydrateReleases() {
     } else if (synced === 1) {
       note.textContent = "Partially synced with the live release manifest. Cached release details shown where unavailable.";
     } else {
-      note.textContent = "Showing latest published v1.2.1 details. Direct downloads remain available on GitHub Releases.";
+      note.textContent = "Showing latest published v1.2.2 details. Direct downloads remain available above.";
     }
   }
 }
