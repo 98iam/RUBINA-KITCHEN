@@ -153,6 +153,20 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun googleSignIn(idToken: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _ui.update { it.copy(loading = true, error = null) }
+            runCatching { api.googleAuth(idToken) }
+                .onSuccess {
+                    _ui.update { it.copy(loading = false) }
+                    refreshMenu()
+                    refreshUserData()
+                    onSuccess()
+                }
+                .onFailure { e -> _ui.update { it.copy(loading = false, error = e.message) } }
+        }
+    }
+
     fun logout(onDone: () -> Unit) {
         viewModelScope.launch {
             session.clearAuth()

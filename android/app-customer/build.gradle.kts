@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.google.services)
 }
 
+val googleWebClientId = (project.findProperty("GOOGLE_WEB_CLIENT_ID") as? String)?.trim().orEmpty()
+
 android {
     namespace = "com.rubinakitchen.customer"
     compileSdk = 35
@@ -15,6 +17,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     buildTypes {
@@ -32,6 +35,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -51,4 +55,8 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.auth)
+
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
 }

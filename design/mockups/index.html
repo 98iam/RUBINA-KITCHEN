@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RUBINA KITCHEN — Warm Ghar UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..700,0..1,-50..200" rel="stylesheet">
+<style>
+  /* Same font files that are bundled in the Android app (res/font). */
+  @font-face{font-family:'Poppins';src:url('../../android/core/design/src/main/res/font/poppins_regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:'Poppins';src:url('../../android/core/design/src/main/res/font/poppins_medium.ttf') format('truetype');font-weight:500;font-style:normal;font-display:swap}
+  @font-face{font-family:'Poppins';src:url('../../android/core/design/src/main/res/font/poppins_semibold.ttf') format('truetype');font-weight:600;font-style:normal;font-display:swap}
+  @font-face{font-family:'Poppins';src:url('../../android/core/design/src/main/res/font/poppins_bold.ttf') format('truetype');font-weight:700;font-style:normal;font-display:swap}
+  @font-face{font-family:'Poppins';src:url('../../android/core/design/src/main/res/font/poppins_extrabold.ttf') format('truetype');font-weight:800;font-style:normal;font-display:swap}
+  @font-face{font-family:'DM Serif Display';src:url('../../android/core/design/src/main/res/font/dm_serif_display.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+  :root{
+    --bg:#FAF3E7; --bg-2:#F3E8D6;
+    --surface:#FFFDF9; --surface-2:#F6ECDD;
+    --ink:#221A11; --ink-2:#6F6353;
+    --line:#E9DBC6; --line-strong:#DCCBB0;
+    --saffron:#D9640F; --saffron-2:#B54F05; --saffron-soft:#FBE2C9; --on-primary:#FFFFFF;
+    --forest:#14532D; --forest-2:#0B3B1F; --forest-soft:#DDF1E2; --on-forest:#FFFFFF;
+    --terra:#B4442F; --terra-soft:#F8DED7;
+    --veg:#2F7D32; --nonveg:#B3261E; --gold:#E9A23B;
+    --shadow:0 10px 26px rgba(90,55,15,.10);
+    --shadow-lg:0 22px 50px rgba(90,55,15,.16);
+    --nav-shadow:0 12px 30px rgba(70,40,10,.18);
+    --gallery:#E9DECB;
+    color-scheme:light;
+  }
+  html[data-theme="dark"]{
+    --bg:#141009; --bg-2:#1B150E;
+    --surface:#1F1810; --surface-2:#2A2117;
+    --ink:#F7EEE1; --ink-2:#B6A794;
+    --line:#3A2F22; --line-strong:#4A3C2B;
+    --saffron:#FFA95C; --saffron-2:#FFC08A; --saffron-soft:#3B2613; --on-primary:#2A1500;
+    --forest:#8FD6A5; --forest-2:#A9E5BC; --forest-soft:#16301F; --on-forest:#08210F;
+    --terra:#EE9A85; --terra-soft:#3B1F19;
+    --veg:#7BD88F; --nonveg:#FF9B8F; --gold:#F2B95E;
+    --shadow:0 10px 26px rgba(0,0,0,.38);
+    --shadow-lg:0 22px 50px rgba(0,0,0,.55);
+    --nav-shadow:0 12px 30px rgba(0,0,0,.55);
+    --gallery:#0D0A06;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--gallery);color:var(--ink);font-family:'Poppins',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{padding:36px 32px 72px}
+  .ms{font-family:'Material Symbols Rounded';font-weight:400;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24}
+  .ms.fill{font-variation-settings:'FILL' 1,'wght' 500,'GRAD' 0,'opsz' 24}
+  .mono{font-family:'JetBrains Mono',monospace}
+
+  /* ---------- page chrome ---------- */
+  .page-head{max-width:1260px;margin:0 auto 34px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .page-head .brandline{display:flex;align-items:center;gap:14px}
+  .wordmark{font-family:'DM Serif Display',serif;font-size:34px;line-height:1;letter-spacing:.01em}
+  .wordmark small{display:block;font-family:'Poppins',sans-serif;font-size:10px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-2);margin-top:6px}
+  .tagline{color:var(--ink-2);font-size:13px;max-width:460px;line-height:1.6}
+  .theme-switch{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);padding:5px;border-radius:14px;box-shadow:var(--shadow)}
+  .theme-switch button{border:0;background:transparent;color:var(--ink-2);font:700 12px 'Poppins';padding:8px 14px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .theme-switch button.on{background:var(--saffron);color:var(--on-primary)}
+  .gallery{max-width:1260px;margin:0 auto;display:flex;flex-wrap:wrap;gap:44px 34px;align-items:flex-start}
+  .frame{display:flex;flex-direction:column;gap:12px}
+  .frame .label{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2);display:flex;align-items:center;gap:8px}
+  .frame .label::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--saffron)}
+  .panel{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:28px;box-shadow:var(--shadow);padding:28px;display:flex;flex-wrap:wrap;gap:34px}
+  .panel h4{font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2);margin-bottom:14px}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap}
+  .sw{width:86px}
+  .sw i{display:block;height:54px;border-radius:14px;border:1px solid rgba(0,0,0,.06)}
+  .sw b{display:block;font-size:11px;margin-top:7px}
+  .sw span{display:block;font-size:10px;color:var(--ink-2);font-family:'JetBrains Mono',monospace}
+  .type-demo{display:flex;flex-direction:column;gap:10px;min-width:280px}
+  .type-demo .serif{font-family:'DM Serif Display',serif;font-size:40px;line-height:1.02}
+  .type-demo .sans{font-size:15px;line-height:1.55;color:var(--ink-2);max-width:330px}
+  .type-demo .mono{font-size:13px;color:var(--saffron-2)}
+  .kit{display:flex;flex-direction:column;gap:14px}
+  .kit-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .btn{border:0;cursor:default;font:700 13px 'Poppins';padding:13px 20px;border-radius:14px;display:inline-flex;align-items:center;gap:8px}
+  .btn.primary{background:var(--saffron);color:var(--on-primary);box-shadow:0 8px 18px rgba(217,100,15,.28)}
+  .btn.forest{background:var(--forest);color:var(--on-forest)}
+  .btn.soft{background:var(--saffron-soft);color:var(--saffron-2)}
+  .btn.outline{background:transparent;border:1.5px solid var(--line-strong);color:var(--ink)}
+  .btn.danger{background:var(--terra-soft);color:var(--terra)}
+
+  /* ---------- phone shell ---------- */
+  .phone{width:390px;height:844px;border-radius:42px;background:var(--bg);position:relative;overflow:hidden;box-shadow:var(--shadow-lg),0 0 0 1px rgba(60,35,10,.08);flex:0 0 auto}
+  .punch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:11px;height:11px;border-radius:50%;background:#0b0805;z-index:80;opacity:.85}
+  .statusbar{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 5px;font-size:11.5px;font-weight:800;color:var(--ink);position:relative;z-index:70}
+  .statusbar .si{display:flex;align-items:center;gap:5px}
+  .statusbar .si .ms{font-size:15px}
+  .screen{position:absolute;top:44px;left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .screen::-webkit-scrollbar{display:none}
+  .pad{padding:0 20px}
+
+  /* ---------- shared ---------- */
+  .eyebrow{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;font-weight:800;color:var(--ink-2)}
+  .h1{font-family:'DM Serif Display',serif;font-size:30px;line-height:1.06;font-weight:400;letter-spacing:-.01em}
+  .h2{font-family:'DM Serif Display',serif;font-size:22px;line-height:1.12;font-weight:400}
+  .h3{font-family:'DM Serif Display',serif;font-size:18px;line-height:1.2;font-weight:400}
+  .muted{color:var(--ink-2)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 20px 8px}
+  .topbar .t{display:flex;align-items:center;gap:12px}
+  .iconbtn{width:40px;height:40px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink);flex:0 0 auto}
+  .iconbtn .ms{font-size:20px}
+  .section{margin-top:22px}
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+  .link{font-size:12px;font-weight:800;color:var(--saffron-2)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}
+  .divider{height:1px;background:var(--line);margin:12px 0}
+  .dot-sep{width:3px;height:3px;border-radius:50%;background:currentColor;display:inline-block;opacity:.5;margin:0 6px;vertical-align:middle}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
+  .pill .ms{font-size:13px}
+  .pill.live{background:var(--forest-soft);color:var(--forest)}
+  .pill.new{background:var(--terra-soft);color:var(--terra)}
+  .veg-badge{width:14px;height:14px;border:1.5px solid var(--veg);border-radius:3.5px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .veg-badge::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--veg)}
+  .veg-badge.nonveg{border-color:var(--nonveg)}
+  .veg-badge.nonveg::after{background:var(--nonveg)}
+
+  /* nav */
+  .nav{position:absolute;left:12px;right:12px;bottom:12px;height:64px;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--nav-shadow);display:flex;align-items:center;justify-content:space-around;z-index:60;padding:0 6px}
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:9.5px;font-weight:800;color:var(--ink-2);position:relative;padding:5px 12px;border-radius:14px}
+  .nav-item .ms{font-size:21px}
+  .nav-item.active{color:var(--saffron-2);background:var(--saffron-soft)}
+  .nav-badge{position:absolute;top:0;right:6px;background:var(--saffron);color:var(--on-primary);font-size:8.5px;font-weight:800;min-width:15px;height:15px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--surface)}
+
+  /* ---------- home ---------- */
+  .home-head{display:flex;justify-content:space-between;align-items:flex-start;padding-top:6px}
+  .avatar{width:44px;height:44px;border-radius:16px;background:var(--forest);color:var(--on-forest);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:20px;box-shadow:0 8px 18px rgba(20,83,45,.28)}
+  .loc-row{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .loc-row .ms{font-size:19px}
+  .loc-text{display:flex;flex-direction:column;line-height:1.15;flex:1}
+  .loc-text b{font-size:13px}
+  .loc-text span{font-size:10.5px;color:var(--ink-2);font-weight:600}
+  .open-pill{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;background:var(--forest-soft);color:var(--forest);padding:6px 10px;border-radius:999px}
+  .open-pill i{width:6px;height:6px;border-radius:50%;background:var(--veg);box-shadow:0 0 0 3px rgba(47,125,50,.15)}
+  .search{display:flex;align-items:center;gap:10px;height:50px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 8px 0 14px;margin-top:16px;box-shadow:0 2px 0 rgba(90,55,15,.03)}
+  .search .ms{font-size:20px;color:var(--ink-2)}
+  .search span.q{flex:1;font-size:12.5px;color:var(--ink-2);font-weight:600}
+  .search .filter{width:36px;height:36px;border-radius:11px;background:var(--bg-2);display:flex;align-items:center;justify-content:center;color:var(--ink)}
+  .hero{position:relative;margin-top:18px;border-radius:26px;overflow:hidden;box-shadow:var(--shadow-lg)}
+  .hero img{width:100%;height:208px;object-fit:cover;display:block}
+  .hero .ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,14,7,0) 28%,rgba(20,14,7,.86) 100%)}
+  .hero .badge{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:5px;background:rgba(255,253,249,.94);color:var(--forest);font-size:10px;font-weight:800;padding:6px 10px;border-radius:999px;backdrop-filter:blur(6px)}
+  .hero .badge .ms{font-size:14px;color:var(--saffron)}
+  .hero .body{position:absolute;left:16px;right:76px;bottom:14px;color:#fff}
+  .hero .kick{font-size:8.5px;font-weight:800;letter-spacing:.2em;opacity:.8}
+  .hero .title{font-family:'DM Serif Display',serif;font-size:21px;line-height:1.1;margin-top:4px}
+  .hero .meta{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;margin-top:7px;opacity:.92}
+  .hero .meta .ms{font-size:14px}
+  .hero .add{position:absolute;right:14px;bottom:14px;width:48px;height:48px;border-radius:16px;background:var(--saffron);color:var(--on-primary);border:0;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 20px rgba(217,100,15,.4)}
+  .hero .add .ms{font-size:24px}
+  .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 20px;margin:18px -20px 0}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:800;color:var(--ink-2)}
+  .chip .ms{font-size:15px}
+  .chip.active{background:var(--forest);border-color:var(--forest);color:var(--on-forest)}
+  .item{display:flex;gap:12px;padding:11px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 4px 14px rgba(90,55,15,.05)}
+  .item+.item{margin-top:10px}
+  .item img{width:88px;height:88px;border-radius:14px;object-fit:cover;flex:0 0 auto}
+  .item .info{flex:1;min-width:0;display:flex;flex-direction:column}
+  .item .name{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;line-height:1.2}
+  .item .desc{font-size:10.5px;color:var(--ink-2);line-height:1.45;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .item .bottom{margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:6px}
+  .price{font-size:14px;font-weight:800}
+  .addbtn{display:inline-flex;align-items:center;gap:3px;background:var(--saffron-soft);color:var(--saffron-2);border:0;font:800 11px 'Poppins';padding:8px 12px;border-radius:11px}
+  .addbtn .ms{font-size:14px}
+  .home-pad-bottom{height:104px}
+
+  /* ---------- menu ---------- */
+  .menu-list{padding:14px 20px 120px}
+  .cartbar{position:absolute;left:16px;right:16px;bottom:16px;height:58px;background:var(--forest);color:var(--on-forest);border-radius:18px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;box-shadow:0 14px 28px rgba(20,83,45,.32);z-index:60}
+  .cartbar .l{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800}
+  .cartbar .l .ms{font-size:20px}
+  .cartbar .r{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800}
+
+  /* ---------- item detail ---------- */
+  .detail-img{position:relative;height:290px}
+  .detail-img img{width:100%;height:100%;object-fit:cover}
+  .detail-img .ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,10,5,.34) 0%,rgba(15,10,5,0) 30%,rgba(15,10,5,.18) 100%)}
+  .detail-img .top{position:absolute;top:12px;left:16px;right:16px;display:flex;justify-content:space-between}
+  .detail-img .iconbtn{background:rgba(255,253,249,.94);border:0;backdrop-filter:blur(8px)}
+  .sheet{position:relative;margin-top:-30px;background:var(--bg);border-radius:30px 30px 0 0;padding:10px 20px 130px;z-index:5}
+  .grab{width:38px;height:4px;border-radius:99px;background:var(--line-strong);margin:0 auto 14px}
+  .d-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+  .d-title{display:flex;align-items:center;gap:8px;font-family:'DM Serif Display',serif;font-size:24px;line-height:1.08}
+  .d-desc{font-size:12px;line-height:1.6;color:var(--ink-2);margin-top:10px}
+  .label-sm{font-size:11px;font-weight:800;letter-spacing:.04em;margin:18px 0 9px;display:block}
+  .spice-row{display:flex;gap:8px}
+  .spice{flex:1;text-align:center;padding:10px 0;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:11px;font-weight:800;color:var(--ink-2)}
+  .spice.on{border-color:var(--saffron);background:var(--saffron-soft);color:var(--saffron-2)}
+  .addon{display:flex;align-items:center;justify-content:space-between;padding:9px 0}
+  .addon .l{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700}
+  .cb{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:transparent}
+  .cb.on{background:var(--saffron);border-color:var(--saffron);color:var(--on-primary)}
+  .cb .ms{font-size:14px}
+  .note{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:600 12px 'Poppins';color:var(--ink);resize:none;outline:none}
+  .note::placeholder{color:var(--ink-2)}
+  .detail-bottom{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px 22px;display:flex;gap:12px;align-items:center;z-index:60;box-shadow:0 -10px 30px rgba(90,55,15,.08)}
+  .stepper{display:flex;align-items:center;gap:14px;background:var(--bg-2);border-radius:14px;padding:8px 10px;font-size:14px;font-weight:800}
+  .stepper .ms{font-size:18px;color:var(--saffron-2)}
+  .btn.big{flex:1;justify-content:center;height:50px;font-size:13px}
+
+  /* ---------- cart ---------- */
+  .progress-card{margin-top:12px;padding:13px 14px;border-radius:18px;background:var(--saffron-soft);display:flex;gap:10px;align-items:flex-start}
+  .progress-card .ms{font-size:18px;color:var(--saffron-2)}
+  .progress-card b{font-size:11.5px;color:var(--saffron-2)}
+  .progress-card p{font-size:10.5px;color:var(--ink-2);margin-top:2px}
+  .bar{height:6px;border-radius:99px;background:rgba(217,100,15,.18);margin-top:8px;overflow:hidden}
+  .bar i{display:block;height:100%;width:72%;border-radius:99px;background:var(--saffron)}
+  .cart-item{display:flex;gap:12px;align-items:center;padding:10px 0}
+  .cart-item img{width:56px;height:56px;border-radius:12px;object-fit:cover}
+  .cart-item .i{flex:1;min-width:0}
+  .cart-item .n{font-size:12.5px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .cart-item .s{font-size:10.5px;color:var(--ink-2);margin-top:2px}
+  .qty{display:flex;align-items:center;gap:9px;background:var(--bg-2);border-radius:10px;padding:5px 8px;font-size:11.5px;font-weight:800}
+  .qty .ms{font-size:14px;color:var(--saffron-2)}
+  .cart-bottom{position:absolute;left:0;right:0;bottom:0;z-index:60;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px 84px;box-shadow:0 -12px 30px rgba(90,55,15,.08)}
+  .cart-bottom .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .cart-bottom .row .l{font-size:10.5px;color:var(--ink-2);font-weight:700}
+  .cart-bottom .row .r{font-size:18px;font-weight:800}
+
+  /* ---------- checkout ---------- */
+  .addr{display:flex;gap:12px;padding:14px}
+  .mini-map{width:74px;height:74px;border-radius:14px;background:linear-gradient(135deg,#EFE2CC,#E2D2B6);position:relative;overflow:hidden;flex:0 0 auto}
+  .mini-map::before{content:"";position:absolute;inset:0;background:
+      linear-gradient(90deg,transparent 46%,#FBF5EA 46%,#FBF5EA 54%,transparent 54%),
+      linear-gradient(0deg,transparent 42%,#FBF5EA 42%,#FBF5EA 50%,transparent 50%)}
+  .mini-map .pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-60%);width:22px;height:22px;border-radius:50%;background:var(--saffron);border:3px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+  .bill-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-2);padding:3px 0}
+  .bill-row b{color:var(--ink)}
+  .cod{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;background:var(--forest-soft);border:1px solid transparent}
+  .cod .ic{width:40px;height:40px;border-radius:12px;background:var(--forest);color:var(--on-forest);display:flex;align-items:center;justify-content:center}
+  .cod b{font-size:12.5px}
+  .cod p{font-size:10.5px;color:var(--ink-2);margin-top:1px}
+  .checkout-bottom{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);padding:12px 16px 22px;z-index:60;box-shadow:0 -12px 30px rgba(90,55,15,.08)}
+
+  /* ---------- login ---------- */
+  .auth{position:relative;height:100%;padding:20px 22px 26px;display:flex;flex-direction:column;overflow:hidden}
+  .blob{position:absolute;border-radius:50%;filter:blur(2px);opacity:.6;pointer-events:none}
+  .blob.a{width:260px;height:260px;right:-90px;top:-70px;background:radial-gradient(circle at 30% 30%,var(--saffron-soft),transparent 70%)}
+  .blob.b{width:220px;height:220px;left:-100px;bottom:-60px;background:radial-gradient(circle at 60% 40%,var(--forest-soft),transparent 70%)}
+  .auth-top{position:relative;display:flex;align-items:center;justify-content:space-between;z-index:2}
+  .auth-body{position:relative;z-index:2;margin-top:52px}
+  .auth h1{font-family:'DM Serif Display',serif;font-size:34px;line-height:1.02;margin-top:18px}
+  .auth .sub{font-size:12.5px;line-height:1.6;color:var(--ink-2);margin-top:8px;max-width:290px}
+  .field{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:9px 13px;margin-top:10px;display:flex;align-items:center;gap:10px}
+  .field .ms{font-size:19px;color:var(--ink-2)}
+  .field .f{flex:1;display:flex;flex-direction:column}
+  .field label{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+  .field input{border:0;outline:0;background:transparent;font:700 13px 'Poppins';color:var(--ink);margin-top:1px}
+  .field input::placeholder{color:var(--ink-2);font-weight:600}
+  .field .eye{color:var(--ink-2)}
+  .auth .btn.primary{width:100%;justify-content:center;height:52px;margin-top:18px;font-size:13.5px;border-radius:15px}
+  .or{display:flex;align-items:center;gap:12px;margin:20px 0;color:var(--ink-2);font-size:10px;font-weight:800;letter-spacing:.08em}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+  .signup-line{text-align:center;font-size:12px;color:var(--ink-2)}
+  .signup-line b{color:var(--saffron-2)}
+  .trust{display:flex;gap:14px;justify-content:center;margin-top:auto;padding-top:16px;color:var(--ink-2);font-size:10px;font-weight:700}
+  .trust span{display:flex;align-items:center;gap:5px}
+  .trust .ms{font-size:15px;color:var(--veg)}
+
+  /* ---------- tracking ---------- */
+  .map-wrap{position:relative;height:300px;background:#EFE4D0}
+  .map-wrap svg{position:absolute;inset:0;width:100%;height:100%}
+  .map-top{position:absolute;top:12px;left:16px;right:16px;display:flex;justify-content:space-between;z-index:5}
+  .map-top .iconbtn{background:rgba(255,253,249,.95);border:0;box-shadow:var(--shadow)}
+  .eta{display:flex;align-items:center;gap:6px;background:var(--surface);border-radius:999px;padding:8px 13px;font-size:11px;font-weight:800;box-shadow:var(--shadow)}
+  .eta .ms{font-size:15px;color:var(--saffron)}
+  .pinmark{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;z-index:4}
+  .pinmark .b{width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 8px 16px rgba(0,0,0,.28)}
+  .pinmark .b .ms{font-size:19px}
+  .pinmark.kitchen .b{background:var(--forest)}
+  .pinmark.rider .b{background:var(--saffron)}
+  .pinmark.home .b{background:var(--ink)}
+  .pinmark .tip{width:2px;height:6px;background:rgba(0,0,0,.2)}
+  .track-sheet{position:relative;margin-top:-26px;background:var(--bg);border-radius:28px 28px 0 0;padding:10px 20px 28px;z-index:6}
+  .track-head{display:flex;justify-content:space-between;align-items:center}
+  .track-head .h2{font-size:23px}
+  .track-head p{font-size:11px;color:var(--ink-2);margin-top:2px}
+  .steps{display:flex;align-items:flex-start;margin-top:20px}
+  .step{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;position:relative;text-align:center}
+  .step .c{width:26px;height:26px;border-radius:50%;border:2px solid var(--line-strong);background:var(--surface);display:flex;align-items:center;justify-content:center;color:var(--ink-2);z-index:2}
+  .step .c .ms{font-size:14px}
+  .step.done .c{background:var(--forest);border-color:var(--forest);color:var(--on-forest)}
+  .step.now .c{background:var(--saffron);border-color:var(--saffron);color:var(--on-primary);box-shadow:0 0 0 4px var(--saffron-soft)}
+  .step span{font-size:8.5px;font-weight:800;color:var(--ink-2);line-height:1.2;max-width:60px}
+  .step.done span,.step.now span{color:var(--ink)}
+  .step::before{content:"";position:absolute;top:12px;left:-50%;width:100%;height:2px;background:var(--line-strong)}
+  .step:first-child::before{display:none}
+  .step.done::before,.step.now::before{background:var(--forest)}
+  .rider{display:flex;align-items:center;gap:12px;padding:12px;margin-top:20px}
+  .rider .av{width:44px;height:44px;border-radius:14px;background:var(--saffron-soft);color:var(--saffron-2);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:19px}
+  .rider .i{flex:1}
+  .rider b{font-size:12.5px}
+  .rider p{font-size:10px;color:var(--ink-2);margin-top:1px}
+  .callbtn{width:40px;height:40px;border-radius:50%;background:var(--forest);color:var(--on-forest);display:flex;align-items:center;justify-content:center}
+  .callbtn .ms{font-size:18px}
+  .mini-order{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:11px;color:var(--ink-2)}
+
+  /* ---------- orders ---------- */
+  .tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);padding:5px;border-radius:14px;margin:12px 20px 0}
+  .tabs div{flex:1;text-align:center;font-size:11px;font-weight:800;color:var(--ink-2);padding:8px;border-radius:10px}
+  .tabs div.on{background:var(--saffron-soft);color:var(--saffron-2)}
+  .order-card{padding:14px;margin-top:12px}
+  .order-top{display:flex;justify-content:space-between;align-items:flex-start}
+  .order-code{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:var(--ink-2)}
+  .order-items{font-size:12px;font-weight:800;margin-top:4px;line-height:1.4}
+  .order-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .order-foot .p{font-size:14px;font-weight:800}
+  .order-foot .p span{font-size:9.5px;color:var(--ink-2);font-weight:700}
+  .btn.small{padding:9px 14px;border-radius:11px;font-size:11px}
+
+  /* ---------- profile ---------- */
+  .profile-head{display:flex;align-items:center;gap:14px;padding:14px}
+  .profile-head .big-av{width:60px;height:60px;border-radius:20px;background:var(--forest);color:var(--on-forest);display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:26px}
+  .profile-head b{font-size:15px;display:block}
+  .profile-head p{font-size:11px;color:var(--ink-2);margin-top:2px}
+  .prow{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line)}
+  .prow:last-child{border-bottom:0}
+  .prow .ic{width:34px;height:34px;border-radius:11px;background:var(--bg-2);color:var(--saffron-2);display:flex;align-items:center;justify-content:center}
+  .prow .ic .ms{font-size:18px}
+  .prow .tx{flex:1;font-size:12.5px;font-weight:700}
+  .prow .ms.chev{font-size:18px;color:var(--ink-2)}
+  .switch{width:42px;height:25px;border-radius:99px;background:var(--saffron);position:relative;flex:0 0 auto}
+  .switch::after{content:"";position:absolute;top:3px;right:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+
+  /* ---------- kitchen ---------- */
+  .k-head{background:var(--forest);color:var(--on-forest);border-radius:0 0 30px 30px;padding:12px 20px 22px;position:relative;overflow:hidden}
+  .k-head::after{content:"";position:absolute;right:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .k-top{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2}
+  .k-top .live{display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:800;background:rgba(255,255,255,.14);padding:6px 10px;border-radius:999px}
+  .k-top .live i{width:6px;height:6px;border-radius:50%;background:#8FF0A8;box-shadow:0 0 0 3px rgba(143,240,168,.25)}
+  .k-title{font-family:'DM Serif Display',serif;font-size:26px;margin-top:16px;position:relative;z-index:2}
+  .k-sub{font-size:11px;opacity:.75;margin-top:3px;position:relative;z-index:2}
+  .k-stats{display:flex;gap:10px;margin-top:16px;position:relative;z-index:2}
+  .k-stat{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:9px 11px}
+  .k-stat b{font-size:16px;display:block}
+  .k-stat span{font-size:9px;opacity:.72;font-weight:700;letter-spacing:.04em}
+  .k-body{padding:16px 20px 110px}
+  .k-order{padding:14px;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);margin-top:12px;position:relative;overflow:hidden}
+  .k-order.new::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--saffron)}
+  .k-order-top{display:flex;justify-content:space-between;align-items:center}
+  .k-code{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700}
+  .timer{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--terra);background:var(--terra-soft);padding:5px 9px;border-radius:999px}
+  .timer .ms{font-size:13px}
+  .k-cust{font-size:12px;font-weight:800;margin-top:9px}
+  .k-addr{font-size:10px;color:var(--ink-2);margin-top:2px;line-height:1.4}
+  .k-items{margin-top:9px;border-top:1px dashed var(--line);padding-top:8px;display:flex;flex-direction:column;gap:3px}
+  .k-item{display:flex;justify-content:space-between;font-size:10.5px;font-weight:600}
+  .k-item span{color:var(--ink-2)}
+  .k-actions{display:flex;gap:8px;margin-top:12px}
+  .k-actions .btn{flex:1;justify-content:center;padding:11px;font-size:11.5px;border-radius:12px}
+  .k-nav{background:var(--surface);border:1px solid var(--line);box-shadow:var(--nav-shadow)}
+  .k-nav .nav-item.active{background:var(--forest-soft);color:var(--forest)}
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <div class="brandline">
+    <svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true">
+      <rect width="48" height="48" rx="14" fill="#14532D"/>
+      <path d="M12 30h24c-1.2 6.4-6.2 9.4-12 9.4S13.2 36.4 12 30Z" fill="#FBF4E9"/>
+      <path d="M15 28.4c0-6.2 4-9.6 9-9.6s9 3.4 9 9.6Z" fill="#FBF4E9"/>
+      <circle cx="24" cy="16.6" r="2.1" fill="#FFB067"/>
+      <path d="M20 11.4c-1-2 1-3 0-5M24 10.6c-1-2 1-3 0-5M28 11.4c-1-2 1-3 0-5" stroke="#FFB067" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    </svg>
+    <div>
+      <div class="wordmark">Rubina Kitchen<small>Ghar jaisa khana · Warm Ghar UI</small></div>
+    </div>
+  </div>
+  <div class="tagline">Cream paper, saffron, forest green and a warm serif. Rounded, tactile, food-forward — designed to feel like a home kitchen, not a delivery corporation.</div>
+  <div class="theme-switch">
+    <button data-theme-btn="light" class="on" onclick="setTheme('light')"><span class="ms" style="font-size:16px">light_mode</span>Light</button>
+    <button data-theme-btn="dark" onclick="setTheme('dark')"><span class="ms" style="font-size:16px">dark_mode</span>Dark</button>
+  </div>
+</div>
+
+<div class="gallery">
+
+  <!-- ============ DESIGN SYSTEM ============ -->
+  <section class="frame" style="width:100%">
+    <div class="label">01 · Design system</div>
+    <div class="panel">
+      <div>
+        <h4>Palette</h4>
+        <div class="swatches">
+          <div class="sw"><i style="background:#FAF3E7"></i><b>Cream</b><span>#FAF3E7</span></div>
+          <div class="sw"><i style="background:#FFFDF9"></i><b>Surface</b><span>#FFFDF9</span></div>
+          <div class="sw"><i style="background:#D9640F"></i><b>Saffron</b><span>#D9640F</span></div>
+          <div class="sw"><i style="background:#14532D"></i><b>Forest</b><span>#14532D</span></div>
+          <div class="sw"><i style="background:#B4442F"></i><b>Terracotta</b><span>#B4442F</span></div>
+          <div class="sw"><i style="background:#221A11"></i><b>Ink</b><span>#221A11</span></div>
+          <div class="sw"><i style="background:#E9DBC6"></i><b>Line</b><span>#E9DBC6</span></div>
+        </div>
+      </div>
+      <div class="type-demo">
+        <h4>Type</h4>
+        <div class="serif">Ghar jaisa khana</div>
+        <div class="sans"><b style="color:var(--ink)">Poppins</b> for everything you touch — 12/13 body, 800 labels, generous line-height. <b style="color:var(--ink)">DM Serif Display</b> only for greetings and screen titles.</div>
+        <div class="mono">#AR-1042 · ₹395 · COD</div>
+      </div>
+      <div class="kit">
+        <h4>Components</h4>
+        <div class="kit-row">
+          <button class="btn primary">Add to cart <span class="ms" style="font-size:17px">shopping_bag</span></button>
+          <button class="btn forest">Track order</button>
+          <button class="btn soft">+ Add</button>
+          <button class="btn outline">Cancel</button>
+          <button class="btn danger">Delete</button>
+        </div>
+        <div class="kit-row">
+          <span class="chip active"><span class="ms">ramen_dining</span>Thali</span>
+          <span class="chip"><span class="ms">local_fire_department</span>Curries</span>
+          <span class="pill live"><i style="width:5px;height:5px;border-radius:50%;background:currentColor"></i>Open</span>
+          <span class="pill new">New order</span>
+          <span class="veg-badge"></span>
+          <span class="veg-badge nonveg"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LOGIN ============ -->
+  <section class="frame">
+    <div class="label">02 · Login</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen">
+        <div class="auth">
+          <div class="blob a"></div>
+          <div class="blob b"></div>
+          <div class="auth-top">
+            <div style="display:flex;align-items:center;gap:10px">
+              <svg width="40" height="40" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#14532D"/><path d="M12 30h24c-1.2 6.4-6.2 9.4-12 9.4S13.2 36.4 12 30Z" fill="#FBF4E9"/><path d="M15 28.4c0-6.2 4-9.6 9-9.6s9 3.4 9 9.6Z" fill="#FBF4E9"/><circle cx="24" cy="16.6" r="2.1" fill="#FFB067"/><path d="M20 11.4c-1-2 1-3 0-5M24 10.6c-1-2 1-3 0-5M28 11.4c-1-2 1-3 0-5" stroke="#FFB067" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>
+              <div>
+                <div style="font-family:'DM Serif Display',serif;font-size:16px;line-height:1">Rubina Kitchen</div>
+                <div style="font-size:8px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2);margin-top:3px">Ghar jaisa khana</div>
+              </div>
+            </div>
+            <div class="iconbtn"><span class="ms">dark_mode</span></div>
+          </div>
+
+          <div class="auth-body">
+            <div class="eyebrow">Welcome back</div>
+            <h1>Ghar ka khana,<br>at your door.</h1>
+            <p class="sub">Sign in with your phone number to order today's fresh home-cooked meal.</p>
+
+            <div class="field">
+              <span class="ms">call</span>
+              <div class="f"><label>Phone number</label><input value="+91 98765 43210" /></div>
+            </div>
+            <div class="field">
+              <span class="ms">lock</span>
+              <div class="f"><label>Password</label><input type="password" value="password" /></div>
+              <span class="ms eye">visibility_off</span>
+            </div>
+
+            <button class="btn primary">Sign in <span class="ms" style="font-size:18px">arrow_forward</span></button>
+
+            <div class="or">NEW HERE?</div>
+            <div class="signup-line">Create an account in under a minute · <b>Sign up</b></div>
+          </div>
+
+          <div class="trust">
+            <span><span class="ms">soup_kitchen</span>Cooked fresh</span>
+            <span><span class="ms">payments</span>Pay at door</span>
+            <span><span class="ms">location_on</span>Local delivery</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOME ============ -->
+  <section class="frame">
+    <div class="label">03 · Home</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen">
+        <div class="pad">
+          <div class="home-head">
+            <div>
+              <div class="eyebrow">Ghar jaisa khana</div>
+              <div class="h1" style="margin-top:6px">Good evening,<br>Priya</div>
+            </div>
+            <div class="avatar">P</div>
+          </div>
+
+          <div class="loc-row">
+            <span class="ms fill" style="color:var(--saffron)">location_on</span>
+            <div class="loc-text"><b>Indiranagar</b><span>Bengaluru · 3 km radius</span></div>
+            <span class="ms" style="color:var(--ink-2);font-size:18px">expand_more</span>
+            <span class="open-pill"><i></i>Open</span>
+          </div>
+
+          <div class="search">
+            <span class="ms">search</span>
+            <span class="q">Search dal tadka, thali, roti…</span>
+            <span class="filter"><span class="ms" style="font-size:18px">tune</span></span>
+          </div>
+
+          <div class="hero">
+            <img src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=70" alt="Thali" />
+            <div class="ov"></div>
+            <div class="badge"><span class="ms fill">local_fire_department</span>Chef's pick</div>
+            <div class="body">
+              <div class="kick">TODAY'S SPECIAL</div>
+              <div class="title">Rubina Special Ghar Ka Thali</div>
+              <div class="meta"><span class="ms">schedule</span>25–30 min <span class="dot-sep"></span> ₹160</div>
+            </div>
+            <button class="add"><span class="ms">add</span></button>
+          </div>
+
+          <div class="chips">
+            <span class="chip active"><span class="ms">apps</span>All</span>
+            <span class="chip"><span class="ms">rice_bowl</span>Thali</span>
+            <span class="chip"><span class="ms">soup_kitchen</span>Curries</span>
+            <span class="chip"><span class="ms">bakery_dining</span>Breads</span>
+            <span class="chip"><span class="ms">ramen_dining</span>Rice</span>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <div class="h2">Popular near you</div>
+              <span class="link">See all</span>
+            </div>
+
+            <div class="item">
+              <img src="https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=400&q=70" alt="Paneer" />
+              <div class="info">
+                <div class="name"><span class="veg-badge"></span>Paneer Butter Masala</div>
+                <div class="desc">Fresh homemade paneer in slow-cooked tomato, cashew and kasuri methi gravy.</div>
+                <div class="bottom"><span class="price">₹180</span><button class="addbtn"><span class="ms">add</span>Add</button></div>
+              </div>
+            </div>
+
+            <div class="item">
+              <img src="https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=400&q=70" alt="Dal" />
+              <div class="info">
+                <div class="name"><span class="veg-badge"></span>Dal Tadka</div>
+                <div class="desc">Yellow lentils tempered with desi ghee, cumin and a squeeze of lemon.</div>
+                <div class="bottom"><span class="price">₹120</span><button class="addbtn"><span class="ms">add</span>Add</button></div>
+              </div>
+            </div>
+
+            <div class="item">
+              <img src="https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=400&q=70" alt="Chicken" />
+              <div class="info">
+                <div class="name"><span class="veg-badge nonveg"></span>Chicken Curry</div>
+                <div class="desc">Slow-cooked homestyle chicken in a spiced onion-tomato gravy.</div>
+                <div class="bottom"><span class="price">₹220</span><button class="addbtn"><span class="ms">add</span>Add</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="home-pad-bottom"></div>
+        </div>
+      </div>
+      <div class="nav">
+        <div class="nav-item active"><span class="ms fill">home</span>Home</div>
+        <div class="nav-item"><span class="ms">receipt_long</span>Orders</div>
+        <div class="nav-item"><span class="ms">shopping_bag</span>Cart<span class="nav-badge">3</span></div>
+        <div class="nav-item"><span class="ms">person</span>Profile</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MENU ============ -->
+  <section class="frame">
+    <div class="label">04 · Menu</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen">
+        <div class="topbar">
+          <div class="t">
+            <div class="iconbtn"><span class="ms">arrow_back</span></div>
+            <div>
+              <div class="eyebrow">Rubina Kitchen</div>
+              <div class="h2">Our menu</div>
+            </div>
+          </div>
+          <div class="iconbtn"><span class="ms">search</span></div>
+        </div>
+
+        <div class="chips" style="margin-top:8px">
+          <span class="chip active">All</span>
+          <span class="chip">Thali</span>
+          <span class="chip">Curries</span>
+          <span class="chip">Breads</span>
+          <span class="chip">Rice</span>
+          <span class="chip">Desserts</span>
+        </div>
+
+        <div class="menu-list">
+          <div class="item">
+            <img src="https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=70" alt="Thali" />
+            <div class="info">
+              <div class="name"><span class="veg-badge"></span>Rubina Special Thali</div>
+              <div class="desc">Dal tadka, paneer, 3 ghee phulkas, jeera rice, raita & pickle.</div>
+              <div class="bottom"><span class="price">₹160</span><button class="addbtn"><span class="ms">add</span>Add</button></div>
+            </div>
+          </div>
+          <div class="item">
+            <img src="https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=400&q=70" alt="Paneer" />
+            <div class="info">
+              <div class="name"><span class="veg-badge"></span>Paneer Butter Masala</div>
+              <div class="desc">Rich tomato-cashew gravy, fresh paneer, kasuri methi. Serves 1–2.</div>
+              <div class="bottom"><span class="price">₹180</span><button class="addbtn"><span class="ms">add</span>Add</button></div>
+            </div>
+          </div>
+          <div class="item">
+            <img src="https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=400&q=70" alt="Roti" />
+            <div class="info">
+              <div class="name"><span class="veg-badge"></span>Ghee Phulka Roti (4)</div>
+              <div class="desc">Soft whole-wheat rotis brushed with pure cow ghee.</div>
+              <div class="bottom"><span class="price">₹60</span><button class="addbtn"><span class="ms">add</span>Add</button></div>
+            </div>
+          </div>
+          <div class="item" style="opacity:.62">
+            <img src="https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?auto=format&fit=crop&w=400&q=70" alt="Chicken" />
+            <div class="info">
+              <div class="name"><span class="veg-badge nonveg"></span>Chicken Curry</div>
+              <div class="desc">Sold out for today · Fresh batch tomorrow at 7 PM.</div>
+              <div class="bottom"><span class="price">₹220</span><span class="pill">Sold out</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cartbar">
+        <div class="l"><span class="ms">shopping_bag</span>2 items <span class="dot-sep"></span> ₹280</div>
+        <div class="r">View cart <span class="ms">arrow_forward</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ITEM DETAILS ============ -->
+  <section class="frame">
+    <div class="label">05 · Item details</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar" style="position:absolute;left:0;right:0;top:0;color:#fff;z-index:70"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen" style="top:0">
+        <div class="detail-img">
+          <img src="https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=900&q=70" alt="Paneer" />
+          <div class="ov"></div>
+          <div class="top" style="top:52px">
+            <div class="iconbtn"><span class="ms">arrow_back</span></div>
+            <div class="iconbtn"><span class="ms" style="color:var(--terra)">favorite</span></div>
+          </div>
+        </div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="d-title-row">
+            <div class="d-title"><span class="veg-badge"></span>Paneer Butter Masala</div>
+            <div class="price" style="font-size:20px">₹180</div>
+          </div>
+          <div class="d-desc">Fresh homemade paneer cubes simmered in a slow-cooked tomato, cashew and aromatic kasuri methi gravy. 300g · serves 1–2.</div>
+
+          <span class="label-sm">Spice level</span>
+          <div class="spice-row">
+            <div class="spice">Mild</div>
+            <div class="spice on">Medium</div>
+            <div class="spice">Spicy</div>
+          </div>
+
+          <span class="label-sm">Make it extra special</span>
+          <div class="card" style="padding:4px 14px">
+            <div class="addon">
+              <div class="l"><span class="cb on"><span class="ms">check</span></span>Extra Ghee Phulka Roti (2)</div>
+              <b style="font-size:12px">+₹30</b>
+            </div>
+            <div class="divider" style="margin:0"></div>
+            <div class="addon">
+              <div class="l"><span class="cb"><span class="ms">check</span></span>Extra Gravy Bowl</div>
+              <b style="font-size:12px">+₹40</b>
+            </div>
+          </div>
+
+          <span class="label-sm">Special instructions</span>
+          <textarea class="note" rows="2" placeholder="e.g. Less oil, no onion/garlic if possible"></textarea>
+        </div>
+      </div>
+      <div class="detail-bottom">
+        <div class="stepper"><span class="ms">remove</span>2<span class="ms">add</span></div>
+        <button class="btn primary big">Add to cart · ₹420</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CART ============ -->
+  <section class="frame">
+    <div class="label">06 · Cart</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen">
+        <div class="topbar">
+          <div class="t">
+            <div class="iconbtn"><span class="ms">arrow_back</span></div>
+            <div>
+              <div class="eyebrow">3 items</div>
+              <div class="h2">Your cart</div>
+            </div>
+          </div>
+          <div class="iconbtn"><span class="ms" style="color:var(--terra)">delete_sweep</span></div>
+        </div>
+
+        <div class="pad">
+          <div class="progress-card">
+            <span class="ms">delivery_dining</span>
+            <div style="flex:1">
+              <b>Add ₹70 more for free delivery</b>
+              <p>Free delivery on orders above ₹250</p>
+              <div class="bar"><i></i></div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:4px 14px;margin-top:14px">
+            <div class="cart-item">
+              <img src="https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=200&q=70" alt="" />
+              <div class="i">
+                <div class="n"><span class="veg-badge"></span>Paneer Butter Masala</div>
+                <div class="s">Medium spice · Extra roti</div>
+                <div style="font-size:12.5px;font-weight:800;margin-top:4px">₹210</div>
+              </div>
+              <div class="qty"><span class="ms">remove</span>1<span class="ms">add</span></div>
+            </div>
+            <div class="divider"></div>
+            <div class="cart-item">
+              <img src="https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=200&q=70" alt="" />
+              <div class="i">
+                <div class="n"><span class="veg-badge"></span>Dal Tadka</div>
+                <div class="s">Mild · no onion</div>
+                <div style="font-size:12.5px;font-weight:800;margin-top:4px">₹120</div>
+              </div>
+              <div class="qty"><span class="ms">remove</span>2<span class="ms">add</span></div>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:14px">
+            <span class="ms">edit_note</span>
+            <div class="f"><label>Cooking or delivery note</label><input placeholder="Ring the bell once, leave at door…" /></div>
+          </div>
+
+          <div class="card" style="padding:14px;margin-top:14px">
+            <div class="bill-row"><span>Item subtotal</span><b>₹450</b></div>
+            <div class="bill-row"><span>Delivery charge</span><b>₹25</b></div>
+            <div class="divider"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <b style="font-size:13px">To pay at door</b>
+              <b style="font-size:19px;color:var(--saffron-2)">₹475</b>
+            </div>
+          </div>
+        </div>
+        <div style="height:190px"></div>
+      </div>
+
+      <div class="cart-bottom">
+        <div class="row"><span class="l">Cash on delivery · 3 items</span><span class="r">₹475</span></div>
+        <button class="btn primary" style="width:100%;justify-content:center;height:50px">Proceed to checkout <span class="ms" style="font-size:18px">arrow_forward</span></button>
+      </div>
+      <div class="nav" style="bottom:12px">
+        <div class="nav-item"><span class="ms">home</span>Home</div>
+        <div class="nav-item"><span class="ms">receipt_long</span>Orders</div>
+        <div class="nav-item active"><span class="ms fill">shopping_bag</span>Cart<span class="nav-badge">3</span></div>
+        <div class="nav-item"><span class="ms">person</span>Profile</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CHECKOUT ============ -->
+  <section class="frame">
+    <div class="label">07 · Checkout</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen">
+        <div class="topbar">
+          <div class="t">
+            <div class="iconbtn"><span class="ms">arrow_back</span></div>
+            <div>
+              <div class="eyebrow">Almost there</div>
+              <div class="h2">Checkout</div>
+            </div>
+          </div>
+          <span class="pill live">COD</span>
+        </div>
+
+        <div class="pad">
+          <div class="card addr">
+            <div class="mini-map"><div class="pin"></div></div>
+            <div style="flex:1">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <b style="font-size:12.5px">Home</b>
+                <span style="font-size:11px;font-weight:800;color:var(--saffron-2)">Change</span>
+              </div>
+              <div style="font-size:11px;color:var(--ink-2);line-height:1.5;margin-top:4px">12, Palm Grove Apartments, 5th Cross, Indiranagar, Bengaluru 560038</div>
+              <div style="font-size:10.5px;font-weight:700;margin-top:6px">+91 98765 43210</div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:13px 14px;margin-top:12px;display:flex;align-items:center;gap:10px">
+            <span class="ms" style="color:var(--saffron)">schedule</span>
+            <div style="flex:1"><b style="font-size:12px">Arrives in 25–30 min</b><div style="font-size:10px;color:var(--ink-2);margin-top:1px">Freshly cooked after you order</div></div>
+            <span class="ms" style="color:var(--veg);font-size:18px">check_circle</span>
+          </div>
+
+          <div class="card" style="padding:14px;margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <b style="font-size:12.5px">Order summary</b>
+              <span style="font-size:10.5px;color:var(--ink-2);font-weight:700">3 items</span>
+            </div>
+            <div class="bill-row"><span>1× Paneer Butter Masala</span><b>₹210</b></div>
+            <div class="bill-row"><span>2× Dal Tadka</span><b>₹240</b></div>
+            <div class="bill-row"><span>Delivery charge</span><b>₹25</b></div>
+            <div class="divider"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <b style="font-size:13px">Total payable</b>
+              <b style="font-size:19px;color:var(--saffron-2)">₹475</b>
+            </div>
+          </div>
+
+          <div class="cod" style="margin-top:12px">
+            <div class="ic"><span class="ms">payments</span></div>
+            <div style="flex:1">
+              <b>Cash on delivery</b>
+              <p>Pay ₹475 in cash when your meal arrives.</p>
+            </div>
+            <span class="ms" style="color:var(--forest);font-size:20px">check_circle</span>
+          </div>
+        </div>
+        <div style="height:110px"></div>
+      </div>
+      <div class="checkout-bottom">
+        <button class="btn primary" style="width:100%;justify-content:center;height:52px">Place order · ₹475 <span class="ms" style="font-size:18px">check</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRACKING ============ -->
+  <section class="frame">
+    <div class="label">08 · Live tracking</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar" style="position:absolute;left:0;right:0;top:0;z-index:70"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen" style="top:0">
+        <div class="map-wrap">
+          <svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMid slice">
+            <rect width="390" height="300" fill="#EFE4D0"/>
+            <g fill="#E4D6BE">
+              <rect x="18" y="30" width="96" height="64" rx="9"/>
+              <rect x="138" y="22" width="80" height="52" rx="9"/>
+              <rect x="250" y="34" width="122" height="70" rx="9"/>
+              <rect x="24" y="130" width="76" height="58" rx="9"/>
+              <rect x="150" y="118" width="90" height="74" rx="9"/>
+              <rect x="272" y="140" width="100" height="54" rx="9"/>
+              <rect x="30" y="224" width="104" height="56" rx="9"/>
+              <rect x="178" y="228" width="74" height="52" rx="9"/>
+              <rect x="292" y="226" width="80" height="54" rx="9"/>
+            </g>
+            <g fill="#D9E7CE" opacity=".9">
+              <rect x="150" y="118" width="90" height="74" rx="9"/>
+              <circle cx="322" cy="250" r="26"/>
+            </g>
+            <g stroke="#FBF5EA" stroke-linecap="round">
+              <path d="M-10 108 H400" stroke-width="20"/>
+              <path d="M-10 202 H400" stroke-width="14"/>
+              <path d="M124 -10 V310" stroke-width="18"/>
+              <path d="M256 -10 V310" stroke-width="14"/>
+            </g>
+            <path d="M78 262 C120 236 138 214 168 196 S236 168 268 132 S318 84 336 56" stroke="#D9640F" stroke-width="5" fill="none" stroke-dasharray="1 11" stroke-linecap="round"/>
+          </svg>
+
+          <div class="pinmark kitchen" style="left:78px;top:262px"><div class="b"><span class="ms">soup_kitchen</span></div><div class="tip"></div></div>
+          <div class="pinmark rider" style="left:240px;top:150px"><div class="b"><span class="ms">delivery_dining</span></div><div class="tip"></div></div>
+          <div class="pinmark home" style="left:336px;top:56px"><div class="b"><span class="ms">home</span></div><div class="tip"></div></div>
+
+          <div class="map-top" style="top:52px">
+            <div class="iconbtn"><span class="ms">arrow_back</span></div>
+            <div class="eta"><span class="ms">schedule</span>Arriving 12 min</div>
+          </div>
+        </div>
+
+        <div class="track-sheet">
+          <div class="grab"></div>
+          <div class="track-head">
+            <div>
+              <div class="eyebrow">Order #AR-1042</div>
+              <div class="h2" style="margin-top:3px">On the way</div>
+              <p>Ramesh is bringing your meal over.</p>
+            </div>
+            <span class="pill live">COD ₹475</span>
+          </div>
+
+          <div class="steps">
+            <div class="step done"><div class="c"><span class="ms">check</span></div><span>Placed</span></div>
+            <div class="step done"><div class="c"><span class="ms">check</span></div><span>Cooking</span></div>
+            <div class="step now"><div class="c"><span class="ms">delivery_dining</span></div><span>On the way</span></div>
+            <div class="step"><div class="c"><span class="ms">home</span></div><span>Delivered</span></div>
+          </div>
+
+          <div class="card rider">
+            <div class="av">R</div>
+            <div class="i"><b>Ramesh Kumar</b><p>Delivery partner · 2 yrs</p></div>
+            <div class="callbtn"><span class="ms">call</span></div>
+          </div>
+
+          <div class="mini-order">
+            <span>3 items · Paneer Butter Masala, Dal Tadka</span>
+            <span class="ms" style="font-size:16px">chevron_right</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MY ORDERS ============ -->
+  <section class="frame">
+    <div class="label">09 · My orders</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen">
+        <div class="topbar">
+          <div>
+            <div class="eyebrow">Ghar jaisa khana</div>
+            <div class="h1" style="font-size:28px;margin-top:2px">My orders</div>
+          </div>
+          <div class="iconbtn"><span class="ms">tune</span></div>
+        </div>
+
+        <div class="tabs">
+          <div class="on">Ongoing · 1</div>
+          <div>Past · 4</div>
+        </div>
+
+        <div class="pad">
+          <div class="card order-card">
+            <div class="order-top">
+              <div>
+                <div class="order-code">#AR-1042 · Today, 8:12 PM</div>
+                <div class="order-items">1× Paneer Butter Masala, 2× Dal Tadka</div>
+              </div>
+              <span class="pill live">On the way</span>
+            </div>
+            <div class="order-foot">
+              <div class="p">₹475 <span>· COD</span></div>
+              <button class="btn primary small">Track order</button>
+            </div>
+          </div>
+
+          <div class="card order-card" style="opacity:.9">
+            <div class="order-top">
+              <div>
+                <div class="order-code">#AR-1038 · Yesterday, 1:26 PM</div>
+                <div class="order-items">1× Rubina Special Thali, 1× Gulab Jamun</div>
+              </div>
+              <span class="pill">Delivered</span>
+            </div>
+            <div class="order-foot">
+              <div class="p">₹200 <span>· COD</span></div>
+              <button class="btn outline small">Reorder</button>
+            </div>
+          </div>
+
+          <div class="card order-card" style="opacity:.9">
+            <div class="order-top">
+              <div>
+                <div class="order-code">#AR-1029 · 12 Dec, 7:40 PM</div>
+                <div class="order-items">2× Ghee Phulka Roti, 1× Dal Tadka</div>
+              </div>
+              <span class="pill">Delivered</span>
+            </div>
+            <div class="order-foot">
+              <div class="p">₹180 <span>· COD</span></div>
+              <button class="btn outline small">Reorder</button>
+            </div>
+          </div>
+        </div>
+        <div class="home-pad-bottom"></div>
+      </div>
+      <div class="nav">
+        <div class="nav-item"><span class="ms">home</span>Home</div>
+        <div class="nav-item active"><span class="ms fill">receipt_long</span>Orders</div>
+        <div class="nav-item"><span class="ms">shopping_bag</span>Cart</div>
+        <div class="nav-item"><span class="ms">person</span>Profile</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PROFILE ============ -->
+  <section class="frame">
+    <div class="label">10 · Profile</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen">
+        <div class="topbar">
+          <div>
+            <div class="eyebrow">Your account</div>
+            <div class="h1" style="font-size:28px;margin-top:2px">Profile</div>
+          </div>
+          <div class="iconbtn"><span class="ms">dark_mode</span></div>
+        </div>
+
+        <div class="pad">
+          <div class="card profile-head">
+            <div class="big-av">P</div>
+            <div style="flex:1">
+              <b>Priya Sharma</b>
+              <p>+91 98765 43210 · 12 orders</p>
+            </div>
+            <div class="iconbtn" style="width:36px;height:36px"><span class="ms" style="font-size:17px">edit</span></div>
+          </div>
+
+          <div class="card" style="margin-top:14px;padding:0 4px">
+            <div class="prow"><div class="ic"><span class="ms">location_on</span></div><div class="tx">My addresses</div><span class="ms chev">chevron_right</span></div>
+            <div class="prow"><div class="ic"><span class="ms">receipt_long</span></div><div class="tx">My orders</div><span class="ms chev">chevron_right</span></div>
+            <div class="prow"><div class="ic"><span class="ms">favorite</span></div><div class="tx">Favorites</div><span class="ms chev">chevron_right</span></div>
+            <div class="prow"><div class="ic"><span class="ms">storefront</span></div><div class="tx">About Rubina Kitchen</div><span class="ms chev">chevron_right</span></div>
+            <div class="prow"><div class="ic"><span class="ms">call</span></div><div class="tx">Call the kitchen</div><span class="ms chev">chevron_right</span></div>
+          </div>
+
+          <div class="card" style="margin-top:14px;padding:0 4px">
+            <div class="prow"><div class="ic"><span class="ms">dark_mode</span></div><div class="tx">Dark mode</div><div class="switch"></div></div>
+            <div class="prow"><div class="ic"><span class="ms">notifications</span></div><div class="tx">Notifications</div><span class="ms chev">chevron_right</span></div>
+          </div>
+
+          <button class="btn danger" style="width:100%;justify-content:center;margin-top:16px;height:46px"><span class="ms" style="font-size:18px">logout</span>Log out</button>
+        </div>
+        <div class="home-pad-bottom"></div>
+      </div>
+      <div class="nav">
+        <div class="nav-item"><span class="ms">home</span>Home</div>
+        <div class="nav-item"><span class="ms">receipt_long</span>Orders</div>
+        <div class="nav-item"><span class="ms">shopping_bag</span>Cart</div>
+        <div class="nav-item active"><span class="ms fill">person</span>Profile</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ KITCHEN ============ -->
+  <section class="frame">
+    <div class="label">11 · Kitchen orders</div>
+    <div class="phone">
+      <div class="punch"></div>
+      <div class="statusbar" style="position:absolute;left:0;right:0;top:0;color:#fff;z-index:70"><span>9:41</span><span class="si"><span class="ms fill">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms fill">battery_full</span></span></div>
+      <div class="screen" style="top:0">
+        <div class="k-head" style="padding-top:52px">
+          <div class="k-top">
+            <div>
+              <div style="font-family:'DM Serif Display',serif;font-size:17px">Rubina Kitchen</div>
+              <div style="font-size:9px;letter-spacing:.16em;text-transform:uppercase;opacity:.7;font-weight:800;margin-top:2px">Partner app</div>
+            </div>
+            <div class="live"><i></i>Live · Open</div>
+          </div>
+          <div class="k-title">Good evening, Rubina</div>
+          <div class="k-sub">2 new orders waiting for you</div>
+          <div class="k-stats">
+            <div class="k-stat"><b>2</b><span>NEW ORDERS</span></div>
+            <div class="k-stat"><b>1</b><span>COOKING</span></div>
+            <div class="k-stat"><b>₹875</b><span>TODAY'S CASH</span></div>
+          </div>
+        </div>
+
+        <div class="k-body">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+            <b style="font-size:12px">Incoming</b>
+            <span class="pill new">2 waiting</span>
+          </div>
+
+          <div class="k-order new">
+            <div class="k-order-top">
+              <span class="k-code">#AR-1043</span>
+              <span class="timer"><span class="ms">timer</span>02:41</span>
+            </div>
+            <div class="k-cust">Priya Sharma · +91 98765 43210</div>
+            <div class="k-addr">12, Palm Grove Apartments, 5th Cross, Indiranagar</div>
+            <div class="k-items">
+              <div class="k-item"><span>1× Paneer Butter Masala</span><b>₹180</b></div>
+              <div class="k-item"><span>2× Dal Tadka</span><b>₹240</b></div>
+              <div class="k-item" style="padding-top:5px;border-top:1px dashed var(--line)"><b>Collect cash</b><b>₹445</b></div>
+            </div>
+            <div class="k-actions">
+              <button class="btn outline">Reject</button>
+              <button class="btn primary">Accept order</button>
+            </div>
+          </div>
+
+          <div class="k-order">
+            <div class="k-order-top">
+              <span class="k-code">#AR-1041</span>
+              <span class="pill live">Cooking</span>
+            </div>
+            <div class="k-cust">Arjun Mehta · +91 99887 76655</div>
+            <div class="k-addr">7B, Lake View Residency, Domlur</div>
+            <div class="k-items">
+              <div class="k-item"><span>1× Rubina Special Thali</span><b>₹160</b></div>
+              <div class="k-item"><span>1× Gulab Jamun</span><b>₹40</b></div>
+            </div>
+            <div class="k-actions">
+              <button class="btn soft">Mark ready</button>
+              <button class="btn forest">Out for delivery</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav k-nav">
+        <div class="nav-item active"><span class="ms fill">restaurant</span>Orders</div>
+        <div class="nav-item"><span class="ms">menu_book</span>Menu</div>
+        <div class="nav-item"><span class="ms">settings</span>Settings</div>
+        <div class="nav-item"><span class="ms">delivery_dining</span>Driver</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  function setTheme(t){
+    document.documentElement.dataset.theme = t;
+    document.querySelectorAll('[data-theme-btn]').forEach(function(b){
+      b.classList.toggle('on', b.dataset.themeBtn === t);
+    });
+  }
+</script>
+</body>
+</html>

@@ -89,6 +89,15 @@ class RubinaApiClient(private val sessionStore: SessionStore) {
         return res
     }
 
+    suspend fun googleAuth(idToken: String): AuthResponse {
+        val res = client.post("$baseUrl/auth/google") {
+            contentType(ContentType.Application.Json)
+            setBody(mapOf("id_token" to idToken))
+        }.unwrap<AuthResponse>()
+        sessionStore.saveAuth(res.token, res.user)
+        return res
+    }
+
     suspend fun updateProfileName(name: String) {
         val token = authHeader() ?: return
         client.patch("$baseUrl/auth/me") {

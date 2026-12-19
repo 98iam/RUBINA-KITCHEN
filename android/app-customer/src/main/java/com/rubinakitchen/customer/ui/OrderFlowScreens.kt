@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,11 +14,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,28 +32,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeliveryDining
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.TwoWheeler
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,28 +61,52 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.rubinakitchen.customer.CustomerUiState
+import com.rubinakitchen.design.AvatarBadge
 import com.rubinakitchen.design.BackHeader
+import com.rubinakitchen.design.EmptyState
+import com.rubinakitchen.design.IconCircleButton
+import com.rubinakitchen.design.LivePill
 import com.rubinakitchen.design.MonoFont
+import com.rubinakitchen.design.OrderStatusPill
 import com.rubinakitchen.design.QuantityStepper
 import com.rubinakitchen.design.RubinaCard
+import com.rubinakitchen.design.RubinaChip
+import com.rubinakitchen.design.RubinaDivider
+import com.rubinakitchen.design.RubinaErrorBanner
+import com.rubinakitchen.design.RubinaField
 import com.rubinakitchen.design.RubinaOutlinedButton
+import com.rubinakitchen.design.RubinaPill
 import com.rubinakitchen.design.RubinaPrimaryButton
+import com.rubinakitchen.design.RubinaSoftButton
+import com.rubinakitchen.design.SoftTone
+import com.rubinakitchen.design.StickyBottomBar
+import com.rubinakitchen.design.SummaryRow
 import com.rubinakitchen.design.VegNonVegBadge
+import com.rubinakitchen.design.rubina
 import com.rubinakitchen.network.AddOnDto
 import com.rubinakitchen.network.AddressDto
 import com.rubinakitchen.network.MenuItemDto
@@ -90,6 +119,20 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 
+/* ------------------------------------------------------------------ */
+/*  Item details                                                       */
+/* ------------------------------------------------------------------ */
+
+@Composable
+private fun FieldLabel(text: String) {
+    Text(
+        text = text.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        letterSpacing = 1.4.sp,
+        color = MaterialTheme.rubina.inkMuted,
+    )
+}
+
 @Composable
 fun ItemDetailsScreen(
     item: MenuItemDto,
@@ -97,39 +140,40 @@ fun ItemDetailsScreen(
     onToggleFavorite: () -> Unit,
     onAddToCart: (Int, String, List<AddOnDto>) -> Unit,
 ) {
-    var qty by remember { mutableIntStateOf(1) }
-    var spice by remember { mutableStateOf("Medium") }
-    var selectedAddOns by remember { mutableStateOf(setOf<String>()) }
-    var instructions by remember { mutableStateOf("") }
+    val rubina = MaterialTheme.rubina
+    val ctx = LocalContext.current
+    var qty by remember(item.id) { mutableStateOf(1) }
+    var spice by remember(item.id) { mutableStateOf("Medium") }
+    var selectedAddOns by remember(item.id) { mutableStateOf(setOf<String>()) }
+    var instructions by remember(item.id) { mutableStateOf("") }
 
+    val inStock = item.inStock == 1
     val chosenAddOns = item.addOns.filter { it.id in selectedAddOns }
-    val totalPrice = (item.priceInr + chosenAddOns.sumOf { it.priceInr }) * qty
+    val unitPrice = item.priceInr + chosenAddOns.sumOf { it.priceInr }
+    val totalPrice = unitPrice * qty
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shadowElevation = 8.dp,
-            ) {
+            StickyBottomBar(modifier = Modifier.navigationBarsPadding()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     QuantityStepper(
                         quantity = qty,
                         onDecrease = { if (qty > 1) qty-- },
                         onIncrease = { qty++ },
                     )
-                    Button(
+                    RubinaPrimaryButton(
+                        text = if (inStock) "Add to cart · ₹$totalPrice" else "Sold out today",
                         onClick = { onAddToCart(qty, spice, chosenAddOns) },
-                        enabled = item.inStock == 1,
-                        modifier = Modifier.weight(1f).height(50.dp),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text("Add to Cart · ₹$totalPrice", style = MaterialTheme.typography.labelLarge)
-                    }
+                        enabled = inStock,
+                        modifier = Modifier.weight(1f),
+                        icon = if (inStock) Icons.Default.ShoppingBag else null,
+                    )
                 }
             }
         },
@@ -140,99 +184,220 @@ fun ItemDetailsScreen(
                 .padding(pad)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Box(modifier = Modifier.fillMaxWidth().height(250.dp)) {
+            /* -------- Hero image -------- */
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp),
+            ) {
                 AsyncImage(
-                    model = item.imageUrl,
+                    model = remember(item.imageUrl) {
+                        ImageRequest.Builder(ctx)
+                            .data(item.imageUrl)
+                            .crossfade(true)
+                            .size(1000)
+                            .build()
+                    },
                     contentDescription = item.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color(0x55140E06),
+                                0.4f to Color.Transparent,
+                                1f to Color(0x33140E06),
+                            ),
+                        ),
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(onClick = onBack, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.size(40.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-                    }
-                    Surface(onClick = onToggleFavorite, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.size(40.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                if (item.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Favorite",
-                                tint = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
+                    IconCircleButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                        container = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        border = false,
+                    )
+                    IconCircleButton(
+                        icon = if (item.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = "Favourite",
+                        onClick = onToggleFavorite,
+                        container = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        tint = if (item.isFavorite) rubina.terracotta else rubina.ink,
+                        border = false,
+                    )
+                }
+                if (!inStock) {
+                    RubinaPill(
+                        text = item.stockNote.ifBlank { "Sold out today" },
+                        container = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        content = rubina.terracotta,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = 16.dp, bottom = 44.dp),
+                    )
                 }
             }
 
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            /* -------- Detail sheet -------- */
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = (-28).dp)
+                    .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .size(width = 40.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(rubina.hairline),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            VegNonVegBadge(item.isVeg == 1)
-                            Spacer(Modifier.width(8.dp))
-                            Text(item.name, style = MaterialTheme.typography.headlineMedium)
-                        }
-                        Text("₹${item.priceInr}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary)
+                        VegNonVegBadge(isVeg = item.isVeg == 1)
+                        Text(item.name, style = MaterialTheme.typography.headlineMedium)
                     }
-                    Text(item.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        "₹${item.priceInr}",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = rubina.saffronDeep,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
 
+                Text(
+                    item.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RubinaPill(
+                        text = "${item.prepMins}–${item.prepMins + 5} min",
+                        icon = Icons.Default.Schedule,
+                    )
+                    RubinaPill(text = "Made to order", icon = Icons.Default.Restaurant)
+                }
+
+                /* Spice */
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Spice level", style = MaterialTheme.typography.titleMedium)
+                    FieldLabel("Spice level")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Mild", "Medium", "Spicy").forEach { lvl ->
-                            FilterChip(selected = spice == lvl, onClick = { spice = lvl }, label = { Text(lvl) })
-                        }
-                    }
-                }
-
-                if (item.addOns.isNotEmpty()) {
-                    RubinaCard {
-                        Text("Add-ons", style = MaterialTheme.typography.titleMedium)
-                        Spacer(Modifier.height(6.dp))
-                        item.addOns.forEach { addon ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selectedAddOns = if (addon.id in selectedAddOns) selectedAddOns - addon.id else selectedAddOns + addon.id
-                                    }
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                            val sel = spice == lvl
+                            Surface(
+                                onClick = { spice = lvl },
+                                shape = RoundedCornerShape(13.dp),
+                                color = if (sel) rubina.saffronSoft else MaterialTheme.colorScheme.surface,
+                                contentColor = if (sel) rubina.saffronDeep else rubina.inkMuted,
+                                border = BorderStroke(1.dp, if (sel) rubina.saffron else rubina.hairline),
+                                modifier = Modifier.weight(1f),
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(
-                                        checked = addon.id in selectedAddOns,
-                                        onCheckedChange = {
-                                            selectedAddOns = if (it) selectedAddOns + addon.id else selectedAddOns - addon.id
-                                        },
-                                    )
-                                    Text(addon.name, style = MaterialTheme.typography.bodyMedium)
+                                Box(modifier = Modifier.padding(vertical = 11.dp), contentAlignment = Alignment.Center) {
+                                    Text(lvl, style = MaterialTheme.typography.labelMedium)
                                 }
-                                Text("+₹${addon.priceInr}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
 
-                OutlinedTextField(
-                    value = instructions,
-                    onValueChange = { instructions = it },
-                    label = { Text("Special instructions") },
-                    placeholder = { Text("e.g. Less oil, no onion/garlic if possible") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                /* Add-ons */
+                if (item.addOns.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FieldLabel("Make it extra special")
+                        RubinaCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                            item.addOns.forEachIndexed { idx, addon ->
+                                if (idx > 0) RubinaDivider()
+                                val checked = addon.id in selectedAddOns
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            selectedAddOns = if (checked) selectedAddOns - addon.id else selectedAddOns + addon.id
+                                        }
+                                        .padding(vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = if (checked) rubina.saffron else MaterialTheme.colorScheme.surface,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        border = BorderStroke(1.5.dp, if (checked) rubina.saffron else rubina.hairline),
+                                        modifier = Modifier.size(20.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            if (checked) {
+                                                Icon(
+                                                    Icons.Default.Check,
+                                                    contentDescription = "Selected",
+                                                    modifier = Modifier.size(14.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Text(
+                                        addon.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        "+₹${addon.priceInr}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = rubina.inkMuted,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                /* Note */
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FieldLabel("Special instructions")
+                    RubinaField(
+                        value = instructions,
+                        onValueChange = { instructions = it },
+                        label = "Anything the kitchen should know?",
+                        placeholder = "e.g. Less oil, no onion/garlic if possible",
+                        leadingIcon = Icons.Default.EditNote,
+                        singleLine = false,
+                        minLines = 2,
+                    )
+                }
             }
         }
     }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Cart                                                               */
+/* ------------------------------------------------------------------ */
 
 @Composable
 fun CartScreen(
@@ -245,6 +410,8 @@ fun CartScreen(
     onCheckout: () -> Unit,
     onNavigateTab: (String) -> Unit,
 ) {
+    val rubina = MaterialTheme.rubina
+    val ctx = LocalContext.current
     val meetsMin = ui.cartSubtotal >= ui.settings.minOrderInr
 
     Scaffold(
@@ -252,14 +419,14 @@ fun CartScreen(
         bottomBar = {
             Column {
                 if (ui.cart.isNotEmpty()) {
-                    Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 6.dp) {
-                        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                            RubinaPrimaryButton(
-                                text = if (meetsMin) "Proceed to Checkout · ₹${ui.cartTotal}" else "Add ₹${ui.settings.minOrderInr - ui.cartSubtotal} more (Min ₹${ui.settings.minOrderInr})",
-                                onClick = onCheckout,
-                                enabled = meetsMin,
-                            )
-                        }
+                    StickyBottomBar {
+                        RubinaPrimaryButton(
+                            text = if (meetsMin) "Proceed to checkout · ₹${ui.cartTotal}"
+                            else "Add ₹${ui.settings.minOrderInr - ui.cartSubtotal} more (min ₹${ui.settings.minOrderInr})",
+                            onClick = onCheckout,
+                            enabled = meetsMin,
+                            icon = if (meetsMin) Icons.AutoMirrored.Filled.ArrowForward else null,
+                        )
                     }
                 }
                 CustomerBottomNav("cart", ui.cartCount, onNavigateTab)
@@ -267,87 +434,224 @@ fun CartScreen(
         },
     ) { pad ->
         if (ui.cart.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(pad).padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(pad),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("Your tiffin is empty", style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(8.dp))
-                Text("Add freshly cooked dal, paneer, or a complete home-style thali to get started.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(18.dp))
-                Button(onClick = onBrowseMenu) { Text("Browse Menu") }
+                EmptyState(
+                    icon = Icons.Default.ShoppingBag,
+                    title = "Your tiffin is empty",
+                    message = "Add freshly cooked dal, paneer or a complete home-style thali to get started.",
+                    actionLabel = "Browse the menu",
+                    onAction = onBrowseMenu,
+                )
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(pad),
-                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(pad),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                item { Text("Your Cart", style = MaterialTheme.typography.headlineMedium) }
                 item {
-                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                            val msg = if (ui.settings.freeDeliveryAboveInr > 0 && ui.cartSubtotal < ui.settings.freeDeliveryAboveInr) {
-                                "Minimum order is ₹${ui.settings.minOrderInr}. Add ₹${ui.settings.freeDeliveryAboveInr - ui.cartSubtotal} more for free delivery!"
-                            } else {
-                                "You unlocked free delivery on this order!"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column {
+                            Text(
+                                "YOUR TIFFIN",
+                                style = MaterialTheme.typography.labelSmall,
+                                letterSpacing = 2.sp,
+                                color = rubina.saffronDeep,
+                            )
+                            Text("Your cart", style = MaterialTheme.typography.displaySmall)
+                        }
+                        RubinaPill(
+                            text = "${ui.cartCount} item${if (ui.cartCount > 1) "s" else ""}",
+                            container = rubina.saffronSoft,
+                            content = rubina.saffronDeep,
+                        )
+                    }
+                }
+
+                /* Free delivery progress */
+                item {
+                    val freeAbove = ui.settings.freeDeliveryAboveInr
+                    val unlocked = freeAbove > 0 && ui.cartSubtotal >= freeAbove
+                    val remaining = (freeAbove - ui.cartSubtotal).coerceAtLeast(0)
+                    val frac = if (freeAbove <= 0) 1f else (ui.cartSubtotal.toFloat() / freeAbove.toFloat()).coerceIn(0f, 1f)
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (unlocked) rubina.forestSoft else rubina.saffronSoft,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.DeliveryDining,
+                                contentDescription = null,
+                                tint = if (unlocked) rubina.forest else rubina.saffronDeep,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    when {
+                                        freeAbove <= 0 -> "Simple pricing on delivery"
+                                        unlocked -> "You've unlocked free delivery"
+                                        remaining > 0 -> "Add ₹$remaining more for free delivery"
+                                        else -> "Free delivery on this order"
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (unlocked) rubina.forest else rubina.saffronDeep,
+                                )
+                                if (freeAbove > 0) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        "Free delivery on orders above ₹$freeAbove",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(6.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                (if (unlocked) rubina.forest else rubina.saffron).copy(alpha = 0.2f),
+                                            ),
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth(frac)
+                                                .height(6.dp)
+                                                .clip(CircleShape)
+                                                .background(if (unlocked) rubina.forest else rubina.saffron),
+                                        )
+                                    }
+                                }
                             }
-                            Text(msg, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                     }
                 }
+
+                /* Items */
                 item {
-                    RubinaCard {
+                    RubinaCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
                         ui.cart.forEachIndexed { idx, entry ->
-                            if (idx > 0) HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                            if (idx > 0) RubinaDivider()
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Row(verticalAlignment = Alignment.Top, modifier = Modifier.weight(1f)) {
-                                    VegNonVegBadge(entry.item.isVeg == 1, modifier = Modifier.padding(top = 4.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Column {
-                                        Text(entry.item.name, style = MaterialTheme.typography.titleMedium)
-                                        Text("₹${entry.unitPrice} · ${entry.spiceLevel}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                AsyncImage(
+                                    model = remember(entry.item.imageUrl) {
+                                        ImageRequest.Builder(ctx)
+                                            .data(entry.item.imageUrl)
+                                            .crossfade(true)
+                                            .size(220)
+                                            .build()
+                                    },
+                                    contentDescription = entry.item.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(58.dp)
+                                        .clip(RoundedCornerShape(14.dp)),
+                                )
+                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        VegNonVegBadge(entry.item.isVeg == 1)
+                                        Text(
+                                            entry.item.name,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
                                     }
+                                    val meta = buildString {
+                                        append(entry.spiceLevel)
+                                        if (entry.selectedAddOns.isNotEmpty()) {
+                                            append(" · ")
+                                            append(entry.selectedAddOns.joinToString(", ") { it.name })
+                                        }
+                                    }
+                                    Text(
+                                        meta,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = rubina.inkMuted,
+                                        maxLines = 2,
+                                    )
+                                    Text(
+                                        "₹${entry.lineTotal}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     QuantityStepper(
                                         quantity = entry.quantity,
                                         onDecrease = { onDecrease(entry.key) },
                                         onIncrease = { onIncrease(entry.key) },
                                     )
-                                    IconButton(onClick = { onRemove(entry.key) }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.error)
+                                    IconButton(onClick = { onRemove(entry.key) }, modifier = Modifier.size(30.dp)) {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Remove ${entry.item.name}",
+                                            tint = rubina.terracotta,
+                                            modifier = Modifier.size(17.dp),
+                                        )
                                     }
                                 }
                             }
                         }
                     }
                 }
+
+                /* Note */
                 item {
-                    OutlinedTextField(
+                    RubinaField(
                         value = ui.cookingNote,
                         onValueChange = onNoteChange,
-                        label = { Text("Cooking or delivery note") },
-                        placeholder = { Text("Ring bell once, leave at door...") },
-                        modifier = Modifier.fillMaxWidth(),
+                        label = "Cooking or delivery note",
+                        placeholder = "Ring the bell once, leave at the door…",
+                        leadingIcon = Icons.Default.EditNote,
+                        singleLine = false,
+                        minLines = 2,
                     )
                 }
+
+                /* Bill */
                 item {
                     RubinaCard {
                         Text("Bill summary", style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(8.dp))
-                        BillRow("Item subtotal", "₹${ui.cartSubtotal}")
-                        BillRow("Delivery charge", if (ui.deliveryFee == 0) "FREE" else "₹${ui.deliveryFee}")
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("To Pay (Cash on Delivery)", style = MaterialTheme.typography.titleMedium)
-                            Text("₹${ui.cartTotal}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        SummaryRow("Item subtotal", "₹${ui.cartSubtotal}")
+                        SummaryRow(
+                            label = "Delivery charge",
+                            value = if (ui.deliveryFee == 0) "FREE" else "₹${ui.deliveryFee}",
+                            valueColor = if (ui.deliveryFee == 0) rubina.veg else MaterialTheme.colorScheme.onSurface,
+                        )
+                        RubinaDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        SummaryRow(
+                            label = "To pay at door",
+                            value = "₹${ui.cartTotal}",
+                            emphasize = true,
+                            valueColor = rubina.saffronDeep,
+                        )
+                        if (!meetsMin) {
+                            Spacer(Modifier.height(8.dp))
+                            RubinaErrorBanner("Minimum order is ₹${ui.settings.minOrderInr}. Add ₹${ui.settings.minOrderInr - ui.cartSubtotal} more to checkout.")
                         }
                     }
                 }
@@ -356,13 +660,9 @@ fun CartScreen(
     }
 }
 
-@Composable
-private fun BillRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
+/* ------------------------------------------------------------------ */
+/*  Checkout                                                           */
+/* ------------------------------------------------------------------ */
 
 @Composable
 fun CheckoutScreen(
@@ -372,88 +672,216 @@ fun CheckoutScreen(
     onChangeAddress: () -> Unit,
     onPlaceOrder: () -> Unit,
 ) {
+    val rubina = MaterialTheme.rubina
+    val addr = ui.selectedAddress
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 8.dp) {
-                Box(modifier = Modifier.padding(16.dp)) {
-                    RubinaPrimaryButton(
-                        text = when {
-                            ui.loading -> "Placing Order..."
-                            ui.selectedAddress == null -> "Select Delivery Address"
-                            else -> "Place Order · ₹${ui.cartTotal} (COD)"
-                        },
-                        onClick = {
-                            if (ui.selectedAddress == null) onChangeAddress() else onPlaceOrder()
-                        },
-                        enabled = !ui.loading && ui.cart.isNotEmpty(),
-                    )
-                }
+            StickyBottomBar(modifier = Modifier.navigationBarsPadding()) {
+                RubinaPrimaryButton(
+                    text = when {
+                        ui.loading -> "Placing your order…"
+                        addr == null -> "Select a delivery address"
+                        else -> "Place order · ₹${ui.cartTotal}"
+                    },
+                    onClick = {
+                        if (addr == null) onChangeAddress() else onPlaceOrder()
+                    },
+                    enabled = !ui.loading && ui.cart.isNotEmpty() && addr != null,
+                    icon = if (addr != null && !ui.loading) Icons.Default.Check else null,
+                )
             }
         },
     ) { pad ->
-        Column(modifier = Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
-            BackHeader(title = "Checkout", onBack = onBack)
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                RubinaCard {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Default.Home, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text("Deliver to ${ui.selectedAddress?.label ?: "Address"}", style = MaterialTheme.typography.titleMedium)
-                        }
-                        Text("Change", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { onChangeAddress() })
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    val addr = ui.selectedAddress
-                    Text(
-                        if (addr != null) "${addr.flatNo}, ${addr.area} ${addr.pincode}" else "No address selected. Tap Change to add one.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (userPhone.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(userPhone, style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-
-                RubinaCard {
-                    Text("Order summary (${ui.cartCount} items)", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.height(6.dp))
-                    ui.cart.forEach { entry ->
-                        BillRow("${entry.quantity}× ${entry.item.name}", "₹${entry.lineTotal}")
-                    }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                    BillRow("Delivery charge", if (ui.deliveryFee == 0) "FREE" else "₹${ui.deliveryFee}")
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Total payable", style = MaterialTheme.typography.titleMedium)
-                        Text("₹${ui.cartTotal}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-
-                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad),
+        ) {
+            BackHeader(
+                title = "Checkout",
+                subtitle = "ALMOST THERE",
+                onBack = onBack,
+                trailing = {
+                    RubinaPill("COD", container = rubina.forestSoft, content = rubina.forest)
+                },
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 6.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                /* Address */
+                RubinaCard(modifier = Modifier.clickable { onChangeAddress() }) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Icon(Icons.Default.Payments, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Column {
-                                Text("Cash on Delivery", style = MaterialTheme.typography.titleMedium)
-                                Text("Pay ₹${ui.cartTotal} in cash to the rider", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "DELIVER TO",
+                            style = MaterialTheme.typography.labelSmall,
+                            letterSpacing = 1.4.sp,
+                            color = rubina.inkMuted,
+                        )
+                        Text(
+                            if (addr == null) "Add address" else "Change",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = rubina.saffronDeep,
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    if (addr != null) {
+                        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(13.dp),
+                                color = rubina.saffronSoft,
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = rubina.saffronDeep, modifier = Modifier.size(20.dp))
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(addr.label, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "${addr.flatNo}, ${addr.area}${if (addr.pincode.isNotBlank()) " ${addr.pincode}" else ""}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (addr.landmark.isNotBlank()) {
+                                    Text(
+                                        "Landmark: ${addr.landmark}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = rubina.inkMuted,
+                                    )
+                                }
+                                if (userPhone.isNotBlank()) {
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(userPhone, style = MaterialTheme.typography.labelMedium, color = rubina.inkMuted)
+                                }
                             }
                         }
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(Icons.Default.AddLocationAlt, contentDescription = null, tint = rubina.saffron, modifier = Modifier.size(20.dp))
+                            Text(
+                                "No address selected yet. Tap to add your delivery address.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
 
-                if (!ui.error.isNullOrBlank()) {
-                    Text(ui.error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                /* Freshly cooked note */
+                run {
+                    val prep = ui.cart.firstOrNull()?.item?.prepMins ?: 25
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, rubina.hairline),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(Icons.Default.Schedule, contentDescription = null, tint = rubina.saffron, modifier = Modifier.size(22.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Arrives in about $prep–${prep + 5} min", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    "Freshly cooked after you order — no reheated food.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = rubina.inkMuted,
+                                )
+                            }
+                        }
+                    }
                 }
+
+                /* Order summary */
+                RubinaCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Order summary", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "${ui.cartCount} item${if (ui.cartCount > 1) "s" else ""}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = rubina.inkMuted,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    ui.cart.forEach { entry ->
+                        SummaryRow(
+                            label = "${entry.quantity}× ${entry.item.name}",
+                            value = "₹${entry.lineTotal}",
+                        )
+                    }
+                    SummaryRow(
+                        label = "Delivery charge",
+                        value = if (ui.deliveryFee == 0) "FREE" else "₹${ui.deliveryFee}",
+                        valueColor = if (ui.deliveryFee == 0) rubina.veg else MaterialTheme.colorScheme.onSurface,
+                    )
+                    RubinaDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    SummaryRow(
+                        label = "Total payable",
+                        value = "₹${ui.cartTotal}",
+                        emphasize = true,
+                        valueColor = rubina.saffronDeep,
+                    )
+                }
+
+                /* COD */
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = rubina.forestSoft,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(13.dp),
+                            color = rubina.forest,
+                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier.size(42.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Payments, contentDescription = null, modifier = Modifier.size(21.dp))
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Cash on delivery", style = MaterialTheme.typography.titleSmall, color = rubina.forestDeep)
+                            Text(
+                                "Pay ₹${ui.cartTotal} in cash when your meal arrives.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = rubina.forest, modifier = Modifier.size(21.dp))
+                    }
+                }
+
+                RubinaErrorBanner(ui.error)
             }
         }
     }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Addresses                                                          */
+/* ------------------------------------------------------------------ */
 
 @SuppressLint("MissingPermission")
 @Composable
@@ -464,6 +892,7 @@ fun AddressesScreen(
     onDelete: (String) -> Unit,
     onSaveNew: (String, String, String, String, String, Double?, Double?, () -> Unit) -> Unit,
 ) {
+    val rubina = MaterialTheme.rubina
     val context = LocalContext.current
     var showForm by remember { mutableStateOf(ui.addresses.isEmpty()) }
     var flatNo by remember { mutableStateOf("") }
@@ -511,48 +940,120 @@ fun AddressesScreen(
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
-        Column(modifier = Modifier.fillMaxSize().padding(pad)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad),
+        ) {
             BackHeader(
-                title = "My Addresses",
-                onBack = onBack,
+                title = if (showForm) "Add an address" else "My addresses",
+                subtitle = "DELIVERY",
+                onBack = {
+                    if (showForm && ui.addresses.isNotEmpty()) showForm = false else onBack()
+                },
                 trailing = {
-                    OutlinedButton(onClick = { showForm = !showForm }) {
-                        Text(if (showForm) "Saved list" else "Add new")
+                    if (ui.addresses.isNotEmpty() || showForm) {
+                        IconCircleButton(
+                            icon = if (showForm) Icons.Default.Close else Icons.Default.Add,
+                            contentDescription = if (showForm) "Close form" else "Add address",
+                            onClick = { showForm = !showForm },
+                        )
                     }
                 },
             )
+
             if (!showForm) {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(ui.addresses) { addr ->
-                        val selected = ui.selectedAddress?.id == addr.id
-                        RubinaCard(
-                            borderColor = if (selected) MaterialTheme.colorScheme.primary else null,
-                            modifier = Modifier.clickable { onSelect(addr); onBack() },
-                        ) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                                    Text(addr.label, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
+                if (ui.addresses.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        EmptyState(
+                            icon = Icons.Default.LocationOn,
+                            title = "No saved addresses",
+                            message = "Add your home or work address so the kitchen knows where to deliver.",
+                            actionLabel = "Add new address",
+                            onAction = { showForm = true },
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(ui.addresses, key = { it.id }) { addr ->
+                            val selected = ui.selectedAddress?.id == addr.id
+                            RubinaCard(
+                                borderColor = if (selected) rubina.saffron else null,
+                                modifier = Modifier.clickable { onSelect(addr); onBack() },
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        RubinaPill(
+                                            text = addr.label,
+                                            container = rubina.forestSoft,
+                                            content = rubina.forest,
+                                        )
+                                        if (selected) LivePill("Delivering here")
+                                    }
+                                    IconButton(onClick = { onDelete(addr.id) }, modifier = Modifier.size(34.dp)) {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            contentDescription = "Delete address",
+                                            tint = rubina.terracotta,
+                                            modifier = Modifier.size(19.dp),
+                                        )
+                                    }
                                 }
-                                IconButton(onClick = { onDelete(addr.id) }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    "${addr.flatNo}, ${addr.area}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                                if (addr.pincode.isNotBlank() || addr.landmark.isNotBlank()) {
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(
+                                        listOf(
+                                            addr.landmark.takeIf { it.isNotBlank() }?.let { "Landmark: $it" },
+                                            addr.pincode.takeIf { it.isNotBlank() },
+                                        ).filterNotNull().joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = rubina.inkMuted,
+                                    )
                                 }
-                            }
-                            Text("${addr.flatNo}, ${addr.area} ${addr.pincode}", style = MaterialTheme.typography.bodyMedium)
-                            if (addr.landmark.isNotBlank()) {
-                                Text("Landmark: ${addr.landmark}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
-                    }
-                    item {
-                        RubinaOutlinedButton(text = "Add new address", onClick = { showForm = true })
+                        item {
+                            RubinaOutlinedButton(
+                                text = "Add new address",
+                                icon = Icons.Default.Add,
+                                onClick = { showForm = true },
+                            )
+                        }
                     }
                 }
             } else {
-                Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth().height(180.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 8.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        border = BorderStroke(1.dp, rubina.hairline),
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(200.dp),
+                    ) {
                         AndroidView(
+                            modifier = Modifier.fillMaxSize(),
                             factory = { ctx ->
-                                Configuration.getInstance().userAgentValue = ctx.packageName
+                                Configuration.getInstance().userAgentValue = "RUBINA-KITCHEN/1.0 (${ctx.packageName})"
                                 MapView(ctx).apply {
                                     setTileSource(TileSourceFactory.MAPNIK)
                                     setMultiTouchControls(true)
@@ -572,7 +1073,8 @@ fun AddressesScreen(
                                             invalidate()
                                             return true
                                         }
-                                        override fun longPressHelper(p: GeoPoint) = false
+
+                                        override fun longPressHelper(p: GeoPoint): Boolean = false
                                     }))
                                 }
                             },
@@ -583,35 +1085,86 @@ fun AddressesScreen(
                             },
                         )
                     }
-                    OutlinedButton(
-                        onClick = {
-                            val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                            val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                            if (fine || coarse) {
-                                fetchCurrentLocation()
-                            } else {
-                                locLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-                            }
-                        },
+
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Default.MyLocation, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (hasPin) "GPS Pinned (${"%.4f".format(pinLat)}, ${"%.4f".format(pinLng)})" else "Use Current GPS Location")
+                        Text(
+                            if (hasPin) "Pin dropped" else "Tap the map or use GPS",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = rubina.inkMuted,
+                            modifier = Modifier.weight(1f),
+                        )
+                        RubinaSoftButton(
+                            text = if (hasPin) "Update GPS" else "Use my location",
+                            icon = Icons.Default.MyLocation,
+                            tone = SoftTone.Forest,
+                            onClick = {
+                                val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                                if (fine || coarse) {
+                                    fetchCurrentLocation()
+                                } else {
+                                    locLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                                }
+                            },
+                        )
                     }
-                    OutlinedTextField(value = flatNo, onValueChange = { flatNo = it }, label = { Text("House / Flat / Floor No.") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = area, onValueChange = { area = it }, label = { Text("Area / Street") }, modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = landmark, onValueChange = { landmark = it }, label = { Text("Landmark") }, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = pincode, onValueChange = { pincode = it }, label = { Text("Pincode") }, modifier = Modifier.weight(1f))
+                    if (hasPin) {
+                        Text(
+                            "GPS: ${"%.4f".format(pinLat)}, ${"%.4f".format(pinLng)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = rubina.inkMuted,
+                        )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Home", "Work", "Other").forEach { tag ->
-                            FilterChip(selected = label == tag, onClick = { label = tag }, label = { Text(tag) })
+
+                    RubinaField(
+                        value = flatNo,
+                        onValueChange = { flatNo = it },
+                        label = "House / flat / floor no.",
+                        placeholder = "e.g. 12, Palm Grove Apartments",
+                    )
+                    RubinaField(
+                        value = area,
+                        onValueChange = { area = it },
+                        label = "Area / street",
+                        placeholder = "e.g. 5th Cross, Indiranagar",
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        RubinaField(
+                            value = landmark,
+                            onValueChange = { landmark = it },
+                            label = "Landmark",
+                            placeholder = "Near…",
+                            modifier = Modifier.weight(1f),
+                        )
+                        RubinaField(
+                            value = pincode,
+                            onValueChange = { pincode = it },
+                            label = "Pincode",
+                            placeholder = "560038",
+                            keyboardType = KeyboardType.Number,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FieldLabel("Save as")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("Home", "Work", "Other").forEach { tag ->
+                                RubinaChip(
+                                    text = tag,
+                                    selected = label == tag,
+                                    onClick = { label = tag },
+                                )
+                            }
                         }
                     }
+                    Spacer(Modifier.height(2.dp))
                     RubinaPrimaryButton(
-                        text = "Save Address",
+                        text = "Save address",
+                        icon = Icons.Default.Check,
                         enabled = flatNo.isNotBlank() && area.isNotBlank(),
                         onClick = {
                             onSaveNew(label, flatNo, area, landmark, pincode, if (hasPin) pinLat else null, if (hasPin) pinLng else null) {
@@ -625,6 +1178,10 @@ fun AddressesScreen(
     }
 }
 
+/* ------------------------------------------------------------------ */
+/*  Order placed                                                       */
+/* ------------------------------------------------------------------ */
+
 @Composable
 fun OrderPlacedScreen(
     orderCode: String,
@@ -632,37 +1189,117 @@ fun OrderPlacedScreen(
     onTrackOrder: () -> Unit,
     onBackHome: () -> Unit,
 ) {
+    val rubina = MaterialTheme.rubina
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(pad).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween,
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad),
         ) {
-            Spacer(Modifier.height(16.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(100.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(52.dp))
+            Box(
+                Modifier
+                    .size(280.dp)
+                    .offset(x = 170.dp, y = (-90).dp)
+                    .clip(CircleShape)
+                    .background(rubina.forest.copy(alpha = 0.08f)),
+            )
+            Box(
+                Modifier
+                    .size(240.dp)
+                    .offset(x = (-100).dp, y = 520.dp)
+                    .clip(CircleShape)
+                    .background(rubina.saffron.copy(alpha = 0.08f)),
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Spacer(Modifier.height(6.dp))
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(34.dp),
+                        color = rubina.forestSoft,
+                        modifier = Modifier.size(104.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = rubina.forest,
+                                modifier = Modifier.size(58.dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Order placed!",
+                        style = MaterialTheme.typography.displaySmall,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Text(
+                        "Rubina Kitchen has received your order and will start cooking shortly.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    RubinaCard {
+                        SummaryRow("Order number", orderCode)
+                        SummaryRow("Estimated arrival", "25–30 min")
+                        RubinaDivider(modifier = Modifier.padding(vertical = 8.dp))
+                        SummaryRow(
+                            label = "Cash on delivery",
+                            value = "₹$totalInr",
+                            emphasize = true,
+                            valueColor = rubina.saffronDeep,
+                        )
                     }
                 }
-                Text("Order Placed!", style = MaterialTheme.typography.displaySmall)
-                Text("RUBINA KITCHEN has received your order and will start preparing your meal shortly.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                RubinaCard {
-                    BillRow("Order number", orderCode)
-                    BillRow("Estimated arrival", "25–30 mins")
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Cash on Delivery", style = MaterialTheme.typography.bodySmall)
-                        Text("₹$totalInr", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    }
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    RubinaPrimaryButton(
+                        text = "Track my order",
+                        icon = Icons.Default.DeliveryDining,
+                        onClick = onTrackOrder,
+                    )
+                    RubinaOutlinedButton(
+                        text = "Back to home",
+                        onClick = onBackHome,
+                    )
                 }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                RubinaPrimaryButton(text = "Track Order", onClick = onTrackOrder)
-                RubinaOutlinedButton(text = "Back to Home", onClick = onBackHome)
             }
         }
     }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Live tracking                                                      */
+/* ------------------------------------------------------------------ */
+
+private fun trackingTitle(status: String): String = when (status) {
+    "PENDING", "ACCEPTED" -> "Order confirmed"
+    "PREPARING" -> "Cooking fresh"
+    "OUT_FOR_DELIVERY" -> "On the way"
+    "DELIVERED" -> "Delivered"
+    "CANCELLED" -> "Cancelled"
+    else -> status.lowercase().replace('_', ' ')
+}
+
+private fun trackingSubtitle(order: OrderDto): String = when (order.status) {
+    "PENDING", "ACCEPTED" -> "The kitchen is reviewing your order."
+    "PREPARING" -> "Your meal is being prepared fresh in the kitchen."
+    "OUT_FOR_DELIVERY" -> "${order.riderName} is bringing your meal over."
+    "DELIVERED" -> "Enjoy your meal! Cash collected at the door."
+    "CANCELLED" -> "This order was cancelled. No payment is due."
+    else -> ""
 }
 
 @Composable
@@ -672,7 +1309,13 @@ fun OrderTrackingScreen(
     onBack: () -> Unit,
     onCallRider: (String) -> Unit,
 ) {
-    val steps = listOf("PENDING" to "Placed & Accepted", "PREPARING" to "Preparing in Kitchen", "OUT_FOR_DELIVERY" to "Out for Delivery", "DELIVERED" to "Delivered & Cash Collected")
+    val rubina = MaterialTheme.rubina
+    val steps = listOf(
+        "Placed" to Icons.Default.Check,
+        "Cooking" to Icons.Default.Restaurant,
+        "On the way" to Icons.Default.TwoWheeler,
+        "Delivered" to Icons.Default.Check,
+    )
     val activeIdx = when (order.status) {
         "PENDING", "ACCEPTED" -> 0
         "PREPARING" -> 1
@@ -680,105 +1323,276 @@ fun OrderTrackingScreen(
         "DELIVERED" -> 3
         else -> 0
     }
-    val mapLat = order.riderLat ?: order.lat ?: ui.settings.kitchenLat
-    val mapLng = order.riderLng ?: order.lng ?: ui.settings.kitchenLng
+    val riderDistanceKm = if (
+        order.status == "OUT_FOR_DELIVERY" &&
+        order.riderLat != null &&
+        order.riderLng != null &&
+        order.lat != null &&
+        order.lng != null
+    ) {
+        haversineKm(order.riderLat!!, order.riderLng!!, order.lat!!, order.lng!!)
+    } else {
+        null
+    }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
-        Column(modifier = Modifier.fillMaxSize().padding(pad)) {
-            Box(modifier = Modifier.fillMaxWidth().height(250.dp)) {
-                AndroidView(
-                    factory = { ctx ->
-                        Configuration.getInstance().userAgentValue = ctx.packageName
-                        MapView(ctx).apply {
-                            setTileSource(TileSourceFactory.MAPNIK)
-                            setMultiTouchControls(true)
-                            controller.setZoom(15.0)
-                            controller.setCenter(GeoPoint(mapLat, mapLng))
-                        }
-                    },
-                    update = { map ->
-                        map.overlays.clear()
-                        map.overlays.add(Marker(map).apply {
-                            position = GeoPoint(ui.settings.kitchenLat, ui.settings.kitchenLng)
-                            title = "Rubina Kitchen"
-                        })
-                        if (order.riderLat != null && order.riderLng != null) {
-                            map.overlays.add(Marker(map).apply {
-                                position = GeoPoint(order.riderLat!!, order.riderLng!!)
-                                title = order.riderName
-                            })
-                        }
-                        if (order.lat != null && order.lng != null) {
-                            map.overlays.add(Marker(map).apply {
-                                position = GeoPoint(order.lat!!, order.lng!!)
-                                title = "Delivery Address"
-                            })
-                        }
-                        map.controller.setCenter(GeoPoint(mapLat, mapLng))
-                        map.invalidate()
-                    },
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    ) { _ ->
+        Column(modifier = Modifier.fillMaxSize()) {
+            /* -------- Live delivery map -------- */
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp),
+            ) {
+                LiveDeliveryMap(
+                    status = order.status,
+                    riderLat = order.riderLat,
+                    riderLng = order.riderLng,
+                    destLat = order.lat,
+                    destLng = order.lng,
+                    kitchenLat = ui.settings.kitchenLat,
+                    kitchenLng = ui.settings.kitchenLng,
+                    modifier = Modifier.fillMaxSize(),
                 )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Surface(onClick = onBack, shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.size(40.dp)) {
-                        Box(contentAlignment = Alignment.Center) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-                    }
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
-                        Text("ETA · ${order.etaMins} mins", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
+                    IconCircleButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                        container = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+                        border = false,
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 6.dp,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(Icons.Default.Schedule, contentDescription = null, tint = rubina.saffron, modifier = Modifier.size(15.dp))
+                                Text(
+                                    if (order.status == "DELIVERED") "Delivered" else "Arriving in ${order.etaMins} min",
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                        }
+                        if (
+                            order.status == "OUT_FOR_DELIVERY" &&
+                            order.riderLat != null &&
+                            order.riderLng != null
+                        ) {
+                            LiveLocationChip(distanceKm = riderDistanceKm)
+                        }
                     }
                 }
             }
 
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column {
-                        Text("ORDER ${order.orderCode}", fontFamily = MonoFont, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(order.status.replace("_", " "), style = MaterialTheme.typography.headlineSmall)
+            /* -------- Sheet -------- */
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .offset(y = (-26).dp)
+                    .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                    .background(MaterialTheme.colorScheme.background)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 30.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .size(width = 40.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(rubina.hairline),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "ORDER ${order.orderCode}",
+                            fontFamily = MonoFont,
+                            style = MaterialTheme.typography.labelSmall,
+                            letterSpacing = 1.2.sp,
+                            color = rubina.inkMuted,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            trackingTitle(order.status),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            trackingSubtitle(order),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                        Text("COD ₹${order.totalInr}", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), style = MaterialTheme.typography.labelMedium)
-                    }
+                    Spacer(Modifier.width(10.dp))
+                    RubinaPill("COD ₹${order.totalInr}", container = rubina.forestSoft, content = rubina.forest)
                 }
 
-                RubinaCard {
-                    steps.forEachIndexed { idx, (_, title) ->
+                /* Steps */
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    steps.forEachIndexed { idx, pair ->
+                        val (label, icon) = pair
                         val done = idx <= activeIdx
-                        Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Icon(
-                                if (idx == 2 && activeIdx == 2) Icons.Default.TwoWheeler else if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                                contentDescription = null,
-                                tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        val current = idx == activeIdx && order.status != "CANCELLED"
+                        val last = idx == steps.lastIndex
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(2.dp)
+                                        .background(
+                                            if (idx == 0) Color.Transparent
+                                            else if (idx <= activeIdx) rubina.forest else rubina.hairline,
+                                        ),
+                                )
+                                Surface(
+                                    shape = CircleShape,
+                                    color = when {
+                                        current -> rubina.saffron
+                                        done -> rubina.forest
+                                        else -> MaterialTheme.colorScheme.surface
+                                    },
+                                    contentColor = when {
+                                        current -> MaterialTheme.colorScheme.onPrimary
+                                        done -> MaterialTheme.colorScheme.onSecondary
+                                        else -> rubina.inkMuted
+                                    },
+                                    border = if (!done && !current) BorderStroke(1.5.dp, rubina.hairline) else null,
+                                    modifier = Modifier.size(30.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            if (done && !current) Icons.Default.Check else icon,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp),
+                                        )
+                                    }
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(2.dp)
+                                        .background(
+                                            if (last) Color.Transparent
+                                            else if (idx < activeIdx) rubina.forest else rubina.hairline,
+                                        ),
+                                )
+                            }
+                            Spacer(Modifier.height(7.dp))
+                            Text(
+                                label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (done) MaterialTheme.colorScheme.onSurface else rubina.inkMuted,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
                             )
-                            Text(title, style = if (done) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
 
+                /* Rider */
                 RubinaCard {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(44.dp)) {
-                                Box(contentAlignment = Alignment.Center) { Text(order.riderName.take(1), style = MaterialTheme.typography.titleMedium) }
-                            }
-                            Column {
-                                Text(order.riderName, style = MaterialTheme.typography.titleMedium)
-                                Text("Delivery Partner", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        AvatarBadge(
+                            name = order.riderName,
+                            size = 46.dp,
+                            container = rubina.saffronSoft,
+                            content = rubina.saffronDeep,
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(order.riderName, style = MaterialTheme.typography.titleSmall)
+                            Text("Delivery partner", style = MaterialTheme.typography.labelSmall, color = rubina.inkMuted)
                         }
-                        Button(onClick = { onCallRider(order.riderPhone) }) {
-                            Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Call")
+                        Surface(
+                            onClick = { onCallRider(order.riderPhone) },
+                            shape = CircleShape,
+                            color = rubina.forest,
+                            contentColor = MaterialTheme.colorScheme.onSecondary,
+                            modifier = Modifier.size(42.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Call, contentDescription = "Call ${order.riderName}", modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
+                }
+
+                /* Mini order */
+                RubinaCard {
+                    Text("Order summary", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(6.dp))
+                    order.items.forEach { item ->
+                        SummaryRow(
+                            label = "${item.quantity}× ${item.nameSnapshot}",
+                            value = "₹${item.unitPriceInr * item.quantity}",
+                        )
+                    }
+                    RubinaDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    SummaryRow(
+                        label = "Total · Cash on delivery",
+                        value = "₹${order.totalInr}",
+                        emphasize = true,
+                        valueColor = rubina.saffronDeep,
+                    )
+                }
+
+                /* Address */
+                RubinaCard {
+                    Text("Delivery address", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        order.addressSnapshot,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }
     }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Order details                                                      */
+/* ------------------------------------------------------------------ */
 
 @Composable
 fun OrderDetailsScreen(
@@ -788,55 +1602,96 @@ fun OrderDetailsScreen(
     onCancelOrder: () -> Unit,
     onCallKitchen: (String) -> Unit,
 ) {
+    val rubina = MaterialTheme.rubina
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
-        Column(modifier = Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad),
+        ) {
             BackHeader(
-                title = "Order ${order.orderCode}",
-                subtitle = "Placed ${order.createdAt.take(16)}",
+                title = "Order details",
+                subtitle = order.orderCode,
                 onBack = onBack,
-                trailing = {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                        Text(order.status.replace("_", " "), modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
-                    }
-                },
+                trailing = { OrderStatusPill(order.status) },
             )
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 6.dp, bottom = 26.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(
+                    "Placed ${prettyOrderTime(order.createdAt)} · Cash on delivery",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = rubina.inkMuted,
+                )
+
                 RubinaCard {
                     Text("Items ordered", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
                     order.items.forEach { item ->
-                        BillRow("${item.quantity}× ${item.nameSnapshot}", "₹${item.unitPriceInr * item.quantity}")
+                        SummaryRow(
+                            label = "${item.quantity}× ${item.nameSnapshot}",
+                            value = "₹${item.unitPriceInr * item.quantity}",
+                        )
                     }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                    BillRow("Delivery charge", if (order.deliveryFeeInr == 0) "FREE" else "₹${order.deliveryFeeInr}")
-                    Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Total (Cash on Delivery)", style = MaterialTheme.typography.titleMedium)
-                        Text("₹${order.totalInr}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    }
+                    RubinaDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    SummaryRow("Item subtotal", "₹${order.subtotalInr}")
+                    SummaryRow(
+                        label = "Delivery charge",
+                        value = if (order.deliveryFeeInr == 0) "FREE" else "₹${order.deliveryFeeInr}",
+                        valueColor = if (order.deliveryFeeInr == 0) rubina.veg else MaterialTheme.colorScheme.onSurface,
+                    )
+                    RubinaDivider(modifier = Modifier.padding(vertical = 8.dp))
+                    SummaryRow(
+                        label = "Total · Cash on delivery",
+                        value = "₹${order.totalInr}",
+                        emphasize = true,
+                        valueColor = rubina.saffronDeep,
+                    )
                 }
+
                 RubinaCard {
                     Text("Delivery address", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(4.dp))
-                    Text(order.addressSnapshot, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (order.status == "PENDING") {
-                    Button(
-                        onClick = onCancelOrder,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        ),
-                    ) {
-                        Text("Cancel Order")
+                    Text(
+                        order.addressSnapshot,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (order.cookingNote.isNotBlank()) {
+                        RubinaDivider(modifier = Modifier.padding(vertical = 10.dp))
+                        Text("Cooking note", style = MaterialTheme.typography.labelSmall, color = rubina.inkMuted)
+                        Spacer(Modifier.height(3.dp))
+                        Text(order.cookingNote, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                RubinaOutlinedButton(text = "Need help? Call kitchen", onClick = { onCallKitchen(kitchenPhone) })
+
+                if (order.status == "PENDING") {
+                    RubinaPrimaryButton(
+                        text = "Cancel order",
+                        icon = Icons.Default.Close,
+                        onClick = onCancelOrder,
+                        container = rubina.terracottaSoft,
+                        content = rubina.terracotta,
+                    )
+                }
+                RubinaOutlinedButton(
+                    text = "Need help? Call the kitchen",
+                    icon = Icons.Default.Call,
+                    onClick = { onCallKitchen(kitchenPhone) },
+                )
             }
         }
     }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Favorites                                                          */
+/* ------------------------------------------------------------------ */
 
 @Composable
 fun FavoritesScreen(
@@ -846,15 +1701,30 @@ fun FavoritesScreen(
     onAdd: (MenuItemDto) -> Unit,
 ) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
-        Column(modifier = Modifier.fillMaxSize().padding(pad)) {
-            BackHeader(title = "Favorites", onBack = onBack)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad),
+        ) {
+            BackHeader(
+                title = "Favourites",
+                subtitle = "${ui.favorites.size} SAVED DISH${if (ui.favorites.size == 1) "" else "ES"}",
+                onBack = onBack,
+            )
             if (ui.favorites.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No favorite dishes saved yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    EmptyState(
+                        icon = Icons.Default.Favorite,
+                        title = "No favourites yet",
+                        message = "Tap the heart on any dish to save it here for next time.",
+                    )
                 }
             } else {
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(ui.favorites) { item ->
+                LazyColumn(
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(ui.favorites, key = { it.id }) { item ->
                         MenuItemRowCard(
                             item = item,
                             cartQty = ui.cart.filter { it.item.id == item.id }.sumOf { it.quantity },

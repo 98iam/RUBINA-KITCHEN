@@ -1,18 +1,9 @@
 package com.rubinakitchen.customer.ui
 
 import android.Manifest
-import android.app.Activity
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.ui.platform.LocalContext
-import com.google.firebase.FirebaseException
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.PhoneAuthCredential
-import com.google.firebase.auth.PhoneAuthOptions
-import com.google.firebase.auth.PhoneAuthProvider
-import java.util.concurrent.TimeUnit
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,10 +11,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,24 +23,17 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Call
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -64,21 +48,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.rubinakitchen.design.BackHeader
 import com.rubinakitchen.design.RubinaCard
-import com.rubinakitchen.design.RubinaColors
+import com.rubinakitchen.design.RubinaErrorBanner
+import com.rubinakitchen.design.RubinaFonts
 import com.rubinakitchen.design.RubinaPrimaryButton
 import com.rubinakitchen.design.ThemeToggleChip
+import com.rubinakitchen.design.rubina
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/* ------------------------------------------------------------------ */
+/*  Splash                                                             */
+/* ------------------------------------------------------------------ */
 
 @Composable
 fun SplashScreen(
@@ -90,82 +82,123 @@ fun SplashScreen(
         delay(1200)
         onFinished()
     }
+    val rubina = MaterialTheme.rubina
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(pad)
-                .padding(24.dp),
+                .padding(pad),
         ) {
-            Box(modifier = Modifier.align(Alignment.TopEnd)) {
+            // Warm ambient glows
+            Box(
+                Modifier
+                    .size(300.dp)
+                    .offset(x = 200.dp, y = (-90).dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)),
+            )
+            Box(
+                Modifier
+                    .size(260.dp)
+                    .offset(x = (-120).dp, y = 560.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.09f)),
+            )
+
+            Box(modifier = Modifier.align(Alignment.TopEnd).padding(20.dp)) {
                 ThemeToggleChip(isDark = isDark, onToggle = onToggleDark)
             }
-            Surface(
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(RubinaColors.VegGreen))
-                    Text("100% Home Kitchen", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                }
-            }
+
             Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(30.dp),
+                    color = Color.Transparent,
+                    shadowElevation = 18.dp,
+                    modifier = Modifier.size(112.dp),
+                ) {
+                    Image(
+                        painter = painterResource(com.rubinakitchen.design.R.drawable.ic_rubina_logo),
+                        contentDescription = "RUBINA KITCHEN",
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    "Rubina Kitchen",
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Text(
+                    "GHAR JAISA KHANA",
+                    style = MaterialTheme.typography.labelSmall,
+                    letterSpacing = 3.sp,
+                    color = rubina.saffronDeep,
+                )
+                Spacer(Modifier.height(14.dp))
+                Surface(shape = CircleShape, color = rubina.forestSoft) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(rubina.veg))
+                        Text("100% Home Kitchen", style = MaterialTheme.typography.labelSmall, color = rubina.forest)
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 30.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Image(
-                    painter = painterResource(com.rubinakitchen.design.R.drawable.ic_rubina_logo),
-                    contentDescription = "RUBINA KITCHEN",
-                    modifier = Modifier.size(120.dp).clip(RoundedCornerShape(24.dp)),
+                CircularProgressIndicator(
+                    color = rubina.saffron,
+                    strokeWidth = 2.5.dp,
+                    modifier = Modifier.size(24.dp),
                 )
-                Text("RUBINA KITCHEN", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onSurface)
-                Text("Ghar jaisa khana", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            }
-            Column(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                LinearProgressIndicator(
-                    modifier = Modifier.width(160.dp).height(6.dp).clip(CircleShape),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainer,
+                Text(
+                    "Warm meals · Cash on Delivery",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text("Warm meals · Cash on Delivery", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
+/* ------------------------------------------------------------------ */
+/*  Onboarding                                                         */
+/* ------------------------------------------------------------------ */
+
 private data class SlideData(val badge: String, val title: String, val desc: String, val imageUrl: String)
 
 @Composable
 fun OnboardingScreen(onComplete: () -> Unit) {
+    val rubina = MaterialTheme.rubina
     val slides = remember {
         listOf(
             SlideData(
-                "Ghar jaisa khana",
+                "Cooked fresh daily",
                 "Fresh Home-Cooked Food",
                 "Wholesome Indian meals cooked fresh in one trusted kitchen with pure spices and zero shortcuts.",
-                "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=600&q=80",
+                "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=900&q=80",
             ),
             SlideData(
-                "Cash on Delivery",
+                "Pay at door",
                 "Easy Ordering, Pay at Door",
                 "Browse daily specials, customize your spice level or extra rotis, and pay cash when your meal arrives.",
-                "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=600&q=80",
+                "https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=900&q=80",
             ),
             SlideData(
-                "Live Updates",
-                "Live Delivery Tracking",
-                "Follow every step from kitchen prep to doorstep arrival with real-time rider location and ETA.",
-                "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=600&q=80",
+                "Live tracking",
+                "Follow Every Step",
+                "Watch your meal move from the kitchen to your doorstep with live rider location and ETA.",
+                "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=900&q=80",
             ),
         )
     }
@@ -174,7 +207,10 @@ fun OnboardingScreen(onComplete: () -> Unit) {
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(pad).padding(16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(pad)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(
@@ -182,83 +218,154 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Image(
                         painter = painterResource(com.rubinakitchen.design.R.drawable.ic_rubina_logo),
                         contentDescription = null,
-                        modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)),
+                        modifier = Modifier.size(38.dp),
                     )
-                    Text("RUBINA KITCHEN", style = MaterialTheme.typography.titleMedium)
+                    Column {
+                        Text("Rubina Kitchen", style = MaterialTheme.typography.titleMedium)
+                        Text("GHAR JAISA KHANA", style = MaterialTheme.typography.labelSmall, letterSpacing = 1.6.sp, color = rubina.inkMuted)
+                    }
                 }
                 TextButton(onClick = onComplete) {
-                    Text("Skip", style = MaterialTheme.typography.labelLarge)
+                    Text("Skip", style = MaterialTheme.typography.labelLarge, color = rubina.inkMuted)
                 }
             }
 
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { idx ->
                 val s = slides[idx]
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    RubinaCard {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(330.dp)
+                            .clip(RoundedCornerShape(28.dp)),
+                    ) {
                         AsyncImage(
                             model = s.imageUrl,
                             contentDescription = s.title,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp)),
+                            modifier = Modifier.fillMaxSize(),
                         )
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to Color.Transparent,
+                                        0.55f to Color.Transparent,
+                                        1f to Color(0xCC140E06),
+                                    ),
+                                ),
+                        )
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .padding(14.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                Icon(Icons.Default.Restaurant, contentDescription = null, tint = rubina.saffron, modifier = Modifier.size(14.dp))
+                                Text(s.badge, style = MaterialTheme.typography.labelSmall, color = rubina.forest)
+                            }
+                        }
                         Text(
-                            s.badge,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            text = "0${idx + 1} / 0${slides.size}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(16.dp),
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Text(s.title, style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(26.dp))
                     Text(
-                        s.desc,
+                        text = s.title,
+                        style = MaterialTheme.typography.displaySmall,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = s.desc,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     repeat(slides.size) { i ->
                         val active = pagerState.currentPage == i
                         Box(
                             modifier = Modifier
                                 .padding(horizontal = 4.dp)
-                                .height(10.dp)
-                                .width(if (active) 28.dp else 10.dp)
+                                .height(7.dp)
+                                .width(if (active) 26.dp else 7.dp)
                                 .clip(CircleShape)
-                                .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                                .background(if (active) rubina.saffron else rubina.hairline),
                         )
                     }
                 }
-                RubinaPrimaryButton(
-                    text = if (pagerState.currentPage == slides.lastIndex) "Get Started" else "Next",
-                    onClick = {
-                        if (pagerState.currentPage < slides.lastIndex) {
-                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                        } else {
-                            onComplete()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (pagerState.currentPage > 0) {
+                        Surface(
+                            onClick = { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } },
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, rubina.hairline),
+                            modifier = Modifier.height(52.dp),
+                        ) {
+                            Box(modifier = Modifier.padding(horizontal = 18.dp), contentAlignment = Alignment.Center) {
+                                Text("Back", style = MaterialTheme.typography.labelLarge)
+                            }
                         }
-                    },
-                )
+                    }
+                    RubinaPrimaryButton(
+                        text = if (pagerState.currentPage == slides.lastIndex) "Get Started" else "Next",
+                        icon = Icons.AutoMirrored.Filled.ArrowForward,
+                        onClick = {
+                            if (pagerState.currentPage < slides.lastIndex) {
+                                scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
+                            } else {
+                                onComplete()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Login                                                              */
+/* ------------------------------------------------------------------ */
 
 @Composable
 fun LoginScreen(
@@ -266,12 +373,14 @@ fun LoginScreen(
     error: String?,
     isDark: Boolean,
     onToggleDark: () -> Unit,
-    onLogin: (String, String) -> Unit,
     onGoSignUp: () -> Unit,
+    onGoogleSignIn: (String) -> Unit,
 ) {
-    var phone by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var showPwd by remember { mutableStateOf(false) }
+    val rubina = MaterialTheme.rubina
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var googleLoading by remember { mutableStateOf(false) }
+    var googleError by remember { mutableStateOf<String?>(null) }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     LaunchedEffect(Unit) {
@@ -286,98 +395,126 @@ fun LoginScreen(
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(pad)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .padding(pad),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+            Box(
+                Modifier
+                    .size(280.dp)
+                    .offset(x = 190.dp, y = (-80).dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.09f)),
+            )
+            Box(
+                Modifier
+                    .size(240.dp)
+                    .offset(x = (-110).dp, y = 600.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f)),
+            )
+
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 12.dp)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Image(
-                            painter = painterResource(com.rubinakitchen.design.R.drawable.ic_rubina_logo),
-                            contentDescription = "RUBINA KITCHEN",
-                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
-                        )
-                        Column {
-                            Text("RUBINA KITCHEN", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                            Text("Ghar jaisa khana", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    ThemeToggleChip(isDark = isDark, onToggle = onToggleDark)
-                }
-
-                Spacer(Modifier.height(8.dp))
-                Text("Welcome back", style = MaterialTheme.typography.displaySmall)
-                Text(
-                    "Sign in with your phone number to order warm home-cooked meals.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
-            RubinaCard {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    OutlinedTextField(
-                        value = phone,
-                        onValueChange = { phone = it },
-                        label = { Text("Phone number") },
-                        placeholder = { Text("+91 98765 43210") },
-                        leadingIcon = { Icon(Icons.Default.Call, contentDescription = null) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        singleLine = true,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        label = { Text("Password") },
-                        placeholder = { Text("Enter your password") },
-                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                        trailingIcon = {
-                            IconButton(onClick = { showPwd = !showPwd }) {
-                                Icon(if (showPwd) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = "Toggle password")
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Image(
+                                painter = painterResource(com.rubinakitchen.design.R.drawable.ic_rubina_logo),
+                                contentDescription = "RUBINA KITCHEN",
+                                modifier = Modifier.size(40.dp),
+                            )
+                            Column {
+                                Text("Rubina Kitchen", style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    "GHAR JAISA KHANA",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    letterSpacing = 1.6.sp,
+                                    color = rubina.inkMuted,
+                                )
                             }
-                        },
-                        visualTransformation = if (showPwd) VisualTransformation.None else PasswordVisualTransformation(),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
-                    if (!error.isNullOrBlank()) {
-                        Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        }
+                        ThemeToggleChip(isDark = isDark, onToggle = onToggleDark)
                     }
 
-                    if (loading) {
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator()
+                    Spacer(Modifier.height(48.dp))
+                    Text("WELCOME BACK", style = MaterialTheme.typography.labelSmall, letterSpacing = 2.sp, color = rubina.saffronDeep)
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Ghar ka khana,\nat your door.",
+                        style = MaterialTheme.typography.displayMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        "Sign in with your Google account to order today's fresh home-cooked meal.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Spacer(Modifier.height(34.dp))
+
+                    val shownError = googleError ?: error
+                    if (!shownError.isNullOrBlank()) {
+                        RubinaErrorBanner(shownError)
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    if (loading || googleLoading) {
+                        Box(modifier = Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = rubina.saffron, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
                         }
                     } else {
                         RubinaPrimaryButton(
-                            text = "Login",
-                            onClick = { onLogin(phone, password) },
-                            enabled = phone.isNotBlank() && password.isNotBlank(),
+                            text = "Continue with Google",
+                            icon = Icons.Default.AccountCircle,
+                            onClick = {
+                                scope.launch {
+                                    googleLoading = true
+                                    googleError = null
+                                    fetchGoogleIdToken(context)
+                                        .onSuccess { onGoogleSignIn(it) }
+                                        .onFailure { googleError = it.message ?: "Google sign-in failed" }
+                                    googleLoading = false
+                                }
+                            },
+                            enabled = !loading,
                         )
                     }
-                }
-            }
 
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("New here?", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = onGoSignUp) {
-                    Text("Sign up", style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.height(28.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("New here?", style = MaterialTheme.typography.bodyMedium, color = rubina.inkMuted)
+                        TextButton(onClick = onGoSignUp) {
+                            Text("Create an account", style = MaterialTheme.typography.labelLarge, color = rubina.saffronDeep)
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+
+                // Trust strip
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TrustItem(Icons.Default.Restaurant, "Cooked fresh")
+                    TrustItem(Icons.Default.Payments, "Pay at door")
+                    TrustItem(Icons.Default.LocationOn, "Local delivery")
                 }
             }
         }
@@ -385,89 +522,29 @@ fun LoginScreen(
 }
 
 @Composable
+private fun TrustItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.rubina.veg, modifier = Modifier.size(14.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.rubina.inkMuted)
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Sign up (Google account)                                           */
+/* ------------------------------------------------------------------ */
+
+@Composable
 fun SignUpScreen(
     loading: Boolean,
     error: String?,
     onBack: () -> Unit,
-    onSignUp: (String, String, String) -> Unit,
+    onGoogleSignIn: (String) -> Unit,
 ) {
+    val rubina = MaterialTheme.rubina
     val context = LocalContext.current
-    var name by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var otp by remember { mutableStateOf("") }
-    var verificationId by remember { mutableStateOf<String?>(null) }
-    var sendingOtp by remember { mutableStateOf(false) }
-    var otpError by remember { mutableStateOf<String?>(null) }
-    var agree by remember { mutableStateOf(true) }
-    var showPwd by remember { mutableStateOf(false) }
-
-    fun toE164(raw: String): String {
-        val cleaned = raw.replace(Regex("[\\s\\-()]+"), "").trim()
-        return if (cleaned.matches(Regex("^\\d{10}$"))) "+91$cleaned" else cleaned
-    }
-
-    fun sendOtp() {
-        val act = context as? Activity ?: return
-        val e164 = toE164(phone)
-        if (!e164.startsWith("+") || e164.length < 11) {
-            otpError = "Enter a valid 10-digit mobile number (or +91...)"
-            return
-        }
-        sendingOtp = true
-        otpError = null
-        val auth = FirebaseAuth.getInstance()
-        val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-            override fun onVerificationCompleted(credential: PhoneAuthCredential) {
-                auth.signInWithCredential(credential).addOnCompleteListener { task ->
-                    sendingOtp = false
-                    if (task.isSuccessful) {
-                        onSignUp(name, e164, password)
-                    } else {
-                        otpError = task.exception?.localizedMessage ?: "Verification failed"
-                    }
-                }
-            }
-
-            override fun onVerificationFailed(e: FirebaseException) {
-                sendingOtp = false
-                otpError = e.localizedMessage ?: "Could not send OTP"
-            }
-
-            override fun onCodeSent(verId: String, token: PhoneAuthProvider.ForceResendingToken) {
-                sendingOtp = false
-                verificationId = verId
-            }
-        }
-        val opts = PhoneAuthOptions.newBuilder(auth)
-            .setPhoneNumber(e164)
-            .setTimeout(60L, TimeUnit.SECONDS)
-            .setActivity(act)
-            .setCallbacks(callbacks)
-            .build()
-        PhoneAuthProvider.verifyPhoneNumber(opts)
-    }
-
-    fun verifyOtpAndSignUp() {
-        val verId = verificationId ?: return
-        val e164 = toE164(phone)
-        sendingOtp = true
-        otpError = null
-        val cred = PhoneAuthProvider.getCredential(verId, otp.trim())
-        FirebaseAuth.getInstance().signInWithCredential(cred).addOnCompleteListener { task ->
-            sendingOtp = false
-            if (task.isSuccessful) {
-                onSignUp(name, e164, password)
-            } else {
-                otpError = task.exception?.localizedMessage ?: "Invalid OTP"
-            }
-        }
-    }
-
-    val localError = when {
-        password.isNotEmpty() && password.length < 6 -> "Password must be at least 6 characters"
-        else -> otpError
-    }
+    val scope = rememberCoroutineScope()
+    var googleLoading by remember { mutableStateOf(false) }
+    var googleError by remember { mutableStateOf<String?>(null) }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { pad ->
         Column(
@@ -477,91 +554,67 @@ fun SignUpScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             BackHeader(
-                title = "Create your account",
-                subtitle = "Get fresh home-cooked thalis and curries delivered.",
+                title = "Create account",
+                subtitle = "RUBINA KITCHEN",
                 onBack = onBack,
-                trailing = {
-                    Text("RUBINA KITCHEN", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                },
             )
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Text(
+                    "Join the table",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Get fresh home-cooked thalis and curries delivered to your door.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(20.dp))
+
                 RubinaCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = name,
-                            onValueChange = { name = it },
-                            label = { Text("Full name") },
-                            placeholder = { Text("e.g. Priya Sharma") },
-                            leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = phone,
-                            onValueChange = { phone = it },
-                            label = { Text("Phone number") },
-                            placeholder = { Text("+91 98765 43210") },
-                            leadingIcon = { Icon(Icons.Default.Call, contentDescription = null) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        OutlinedTextField(
-                            value = password,
-                            onValueChange = { password = it },
-                            label = { Text("Password") },
-                            placeholder = { Text("Minimum 6 characters") },
-                            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                            trailingIcon = {
-                                IconButton(onClick = { showPwd = !showPwd }) {
-                                    Icon(if (showPwd) Icons.Default.VisibilityOff else Icons.Default.Visibility, contentDescription = null)
-                                }
-                            },
-                            visualTransformation = if (showPwd) VisualTransformation.None else PasswordVisualTransformation(),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (verificationId != null) {
-                            OutlinedTextField(
-                                value = otp,
-                                onValueChange = { otp = it.filter(Char::isDigit).take(6) },
-                                label = { Text("6-digit SMS OTP") },
-                                placeholder = { Text("Enter OTP sent to $phone") },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
+                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(rubina.saffronSoft)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = rubina.saffronDeep, modifier = Modifier.size(16.dp))
+                            Text(
+                                "Create your account in one tap with Google — no phone number or password needed.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = rubina.saffronDeep,
                             )
-                            TextButton(onClick = { sendOtp() }, enabled = !sendingOtp) {
-                                Text("Resend OTP")
+                        }
+
+                        val err = googleError ?: error
+                        if (!err.isNullOrBlank()) {
+                            RubinaErrorBanner(err)
+                        }
+
+                        if (loading || googleLoading) {
+                            Box(Modifier.fillMaxWidth().height(52.dp), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(color = rubina.saffron, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
                             }
                         } else {
-                            Text(
-                                "We'll send a free 6-digit SMS OTP to confirm your mobile number.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = agree, onCheckedChange = { agree = it })
-                            Text("I agree to order responsibly (Cash on Delivery).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        val err = localError ?: error
-                        if (!err.isNullOrBlank()) {
-                            Text(err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-                        }
-                        if (loading || sendingOtp) {
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                        } else if (verificationId == null) {
                             RubinaPrimaryButton(
-                                text = "Send OTP & Verify",
-                                onClick = { sendOtp() },
-                                enabled = name.isNotBlank() && phone.isNotBlank() && password.length >= 6 && agree,
-                            )
-                        } else {
-                            RubinaPrimaryButton(
-                                text = "Verify OTP & Create Account",
-                                onClick = { verifyOtpAndSignUp() },
-                                enabled = otp.length == 6,
+                                text = "Continue with Google",
+                                icon = Icons.Default.AccountCircle,
+                                onClick = {
+                                    scope.launch {
+                                        googleLoading = true
+                                        googleError = null
+                                        fetchGoogleIdToken(context)
+                                            .onSuccess { onGoogleSignIn(it) }
+                                            .onFailure { googleError = it.message ?: "Google sign-in failed" }
+                                        googleLoading = false
+                                    }
+                                },
+                                enabled = !loading,
                             )
                         }
                     }

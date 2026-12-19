@@ -122,6 +122,67 @@ app.post('/auth/login', async (c) => {
   return c.json({ token, user: { id: row.id, name: row.name, phone: row.phone, role: row.role } });
 });
 
+// Google account sign-up / sign-in. The Android app sends a Google ID token obtained
+// through Credential Manager; we verify it with Google and issue the same app JWT.
+app.post('/auth/google', async (c) => {
+  const body = await c.req.json<{ id_token?: string }>().catch(() => ({ id_token: undefined }));
+  const idToken = body.id_token?.trim();
+  if (!idToken) {
+    return c.json({ error: 'Google ID token is required' }, 400);
+  }
+
+  const configuredClientId = c.env.GOOGLE_CLIENT_ID?.trim();
+  if (!configuredClientId) {
+    return c.json({ error: 'Google sign-in is not configured on the server' }, 503);
+  }
+
+  const verifyRes = await fetch(
+    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`
+  );
+  if (!verifyRes.ok) {
+    return c.json({ error: 'Invalid or expired Google token' }, 401);
+  }
+  const info = await verifyRes.json<{
+    aud?: string;
+    sub?: string;
+    email?: string;
+    email_verified?: string | boolean;
+    name?: string;
+  }>();
+
+  if (info.aud !== configuredClientId) {
+    return c.json({ error: 'Google token was not issued for this app' }, 401);
+  }
+  const email = info.email?.trim().toLowerCase();
+  const emailVerified = info.email_verified === true || info.email_verified === 'true';
+  if (!email || !emailVerified) {
+    return c.json({ error: 'Google account email is not verified' }, 401);
+  }
+
+  const name = (info.name?.trim() || email.split('@')[0]).slice(0, 80);
+  let row = await c.env.DB.prepare(
+    'SELECT id, name, phone, role FROM users WHERE phone = ?'
+  )
+    .bind(email)
+    .first<{ id: string; name: string; phone: string; role: 'customer' | 'kitchen' | 'driver' }>();
+
+  if (!row) {
+    const id = `usr_${crypto.randomUUID()}`;
+    // Google accounts have no kitchen phone/password; the email is stored in `phone`
+    // as their unique login identifier and password_hash is a locked marker.
+    await c.env.DB.prepare(
+      'INSERT INTO users (id, name, phone, password_hash, role) VALUES (?, ?, ?, ?, ?)'
+    )
+      .bind(id, name, email, `google:${info.sub ?? id}:locked`, 'customer')
+      .run();
+    row = { id, name, phone: email, role: 'customer' };
+  }
+
+  const user: AuthUser = { sub: row.id, name: row.name, phone: row.phone, role: row.role };
+  const token = await signJwt(user, c.env);
+  return c.json({ token, user: { id: row.id, name: row.name, phone: row.phone, role: row.role } });
+});
+
 app.get('/auth/me', requireAuth, async (c) => {
   const u = c.get('user')!;
   const row = await c.env.DB.prepare('SELECT id, name, phone, role, created_at FROM users WHERE id = ?')

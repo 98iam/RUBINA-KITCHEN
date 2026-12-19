@@ -78,8 +78,10 @@ class MainActivity : ComponentActivity() {
                             error = ui.error,
                             isDark = isDark,
                             onToggleDark = { vm.toggleDarkMode(isDark) },
-                            onLogin = { p, pwd -> vm.login(p, pwd) { nav.navigate("home") { popUpTo("login") { inclusive = true } } } },
                             onGoSignUp = { vm.clearError(); nav.navigate("signup") },
+                            onGoogleSignIn = { token ->
+                                vm.googleSignIn(token) { nav.navigate("home") { popUpTo("login") { inclusive = true } } }
+                            },
                         )
                     }
                     composable("signup") {
@@ -87,7 +89,9 @@ class MainActivity : ComponentActivity() {
                             loading = ui.loading,
                             error = ui.error,
                             onBack = { nav.popBackStack() },
-                            onSignUp = { n, p, pwd -> vm.signup(n, p, pwd) { nav.navigate("home") { popUpTo("login") { inclusive = true } } } },
+                            onGoogleSignIn = { token ->
+                                vm.googleSignIn(token) { nav.navigate("home") { popUpTo("login") { inclusive = true } } }
+                            },
                         )
                     }
                     composable("home") {
