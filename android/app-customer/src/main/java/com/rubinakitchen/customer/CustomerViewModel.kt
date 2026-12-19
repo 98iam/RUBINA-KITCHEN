@@ -376,37 +376,61 @@ class CustomerViewModel(application: Application) : AndroidViewModel(application
     fun trackOrder(orderId: String) {
         trackJob?.cancel()
         trackJob = viewModelScope.launch {
-            runCatching { api.getOrder(orderId) }.onSuccess { ord ->
-                _ui.update { it.copy(trackedOrder = ord) }
+            fun applyRefresh(ord: OrderDto) {
+                _ui.update { state ->
+                    state.copy(
+                        trackedOrder = ord,
+                        orders = state.orders.map { o -> if (o.id == orderId) ord else o },
+                    )
+                }
             }
-            runCatching {
-                api.observeRoom("/ws/orders/$orderId").collect { ev ->
-                    _ui.update { state ->
-                        val cur = state.trackedOrder ?: return@update state
-                        when (ev.type) {
-                            "STATUS_UPDATE" -> {
-                                val nextStatus = ev.status ?: cur.status
-                                val nextEta = ev.etaMins ?: cur.etaMins
-                                state.copy(
-                                    trackedOrder = cur.copy(status = nextStatus, etaMins = nextEta),
-                                    orders = state.orders.map { o ->
-                                        if (o.id == orderId) o.copy(status = nextStatus, etaMins = nextEta) else o
-                                    },
+
+            // Initial load plus a periodic HTTP refresh. This catches the screen up
+            // after Doze/background, when the WebSocket may have silently dropped.
+            launch {
+                while (isActive) {
+                    runCatching { api.getOrder(orderId) }.onSuccess(::applyRefresh)
+                    delay(5_000)
+                }
+            }
+
+            // Live socket, reconnecting automatically if the connection closes.
+            while (isActive) {
+                runCatching {
+                    api.observeRoom("/ws/orders/$orderId").collect { ev ->
+                        _ui.update { state ->
+                            val cur = state.trackedOrder ?: return@update state
+                            when (ev.type) {
+                                "STATUS_UPDATE" -> {
+                                    val nextStatus = ev.status ?: cur.status
+                                    val nextEta = ev.etaMins ?: cur.etaMins
+                                    state.copy(
+                                        trackedOrder = cur.copy(status = nextStatus, etaMins = nextEta),
+                                        orders = state.orders.map { o ->
+                                            if (o.id == orderId) o.copy(status = nextStatus, etaMins = nextEta) else o
+                                        },
+                                    )
+                                }
+                                "RIDER_LOCATION" -> state.copy(
+                                    trackedOrder = cur.copy(
+                                        riderLat = ev.lat ?: cur.riderLat,
+                                        riderLng = ev.lng ?: cur.riderLng,
+                                        etaMins = ev.etaMins ?: cur.etaMins,
+                                    )
                                 )
+                                else -> state
                             }
-                            "RIDER_LOCATION" -> state.copy(
-                                trackedOrder = cur.copy(
-                                    riderLat = ev.lat ?: cur.riderLat,
-                                    riderLng = ev.lng ?: cur.riderLng,
-                                    etaMins = ev.etaMins ?: cur.etaMins,
-                                )
-                            )
-                            else -> state
                         }
                     }
                 }
+                delay(2_000)
             }
         }
+    }
+
+    fun stopTracking() {
+        trackJob?.cancel()
+        trackJob = null
     }
 
     fun cancelOrder(orderId: String, onDone: () -> Unit) {

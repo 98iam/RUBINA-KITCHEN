@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -194,7 +195,10 @@ class MainActivity : ComponentActivity() {
                     }
                     composable("track/{orderId}") { back ->
                         val orderId = back.arguments?.getString("orderId") ?: ""
-                        LaunchedEffect(orderId) { vm.trackOrder(orderId) }
+                        DisposableEffect(orderId) {
+                            vm.trackOrder(orderId)
+                            onDispose { vm.stopTracking() }
+                        }
                         val ord = ui.trackedOrder ?: ui.orders.find { it.id == orderId }
                         if (ord != null) {
                             OrderTrackingScreen(
