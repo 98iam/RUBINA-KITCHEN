@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rubina Kitchen — Download Android Apps</title>
+  <meta name="description" content="Download the official Rubina Kitchen Customer and Kitchen Partner Android apps directly. Always up to date with SHA-256 verified APK releases." />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='24' fill='%230A0A0A'/%3E%3Cpath d='M30 56.8C30 44.4 38 37.6 48 37.6S66 44.4 66 56.8Z' fill='%23FFFFFF'/%3E%3Ccircle cx='48' cy='29' r='4.2' fill='%23FFFFFF'/%3E%3Cpath d='M24 60h48c-2.4 12.8-12.4 18.8-24 18.8S26.4 72.8 24 60Z' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="Rubina Kitchen home">
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 96 96" aria-hidden="true">
+          <rect width="96" height="96" rx="24" fill="currentColor" />
+          <path d="M40 22.8c-2-4 2-6 0-10M48 21.2c-2-4 2-6 0-10M56 22.8c-2-4 2-6 0-10" fill="none" stroke="var(--bg)" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M30 56.8C30 44.4 38 37.6 48 37.6S66 44.4 66 56.8Z" fill="var(--bg)" />
+          <circle cx="48" cy="29" r="4.2" fill="var(--bg)" />
+          <path d="M24 60h48c-2.4 12.8-12.4 18.8-24 18.8S26.4 72.8 24 60Z" fill="var(--bg)" />
+        </svg>
+        <span class="brand-name">Rubina Kitchen</span>
+      </a>
+
+      <nav class="header-nav" aria-label="Page navigation">
+        <a href="#downloads" class="nav-link">Downloads</a>
+        <a href="#install" class="nav-link">Install guide</a>
+        <a href="#help" class="nav-link">Help</a>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle color theme">
+          <span class="theme-option theme-to-dark">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+            </svg>
+            <span class="theme-label">Dark</span>
+          </span>
+          <span class="theme-option theme-to-light">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+            </svg>
+            <span class="theme-label">Light</span>
+          </span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="status-pill" id="releaseStatus" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="mono" id="heroVersionText">v1.2.0 live</span>
+          </div>
+          <h1 class="hero-title">Ghar jaisa khana, direct to your phone</h1>
+          <p class="hero-subtitle">
+            Install the official Rubina Kitchen Android app directly from this page.
+            Signed releases update right inside the app once installed.
+          </p>
+          <div class="hero-actions">
+            <a href="https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.2.0/RUBINA-KITCHEN-Customer.apk"
+               class="btn btn-primary"
+               id="heroCustomerBtn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+              </svg>
+              <span>Download Customer app</span>
+            </a>
+            <a href="#downloads" class="btn btn-secondary">All downloads</a>
+          </div>
+          <p class="hero-meta mono" id="heroMeta">Android 8.0+ · 15.5 MB · Signed APK</p>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="ticket-frame">
+            <div class="ticket-top">
+              <div class="ticket-brand">
+                <span class="ticket-brand-title">Rubina Kitchen</span>
+                <span class="ticket-sub">Home-cooked delivery</span>
+              </div>
+              <span class="ticket-live"><span class="status-dot"></span>Open</span>
+            </div>
+
+            <div class="ticket-divider"></div>
+
+            <div class="ticket-preview-card">
+              <div class="ticket-row">
+                <span class="ticket-badge-veg"><span class="dot-veg"></span></span>
+                <span class="ticket-dish-name">Today's Kitchen Menu</span>
+              </div>
+              <p class="ticket-dish-desc">Browse daily home-cooked dishes, add cooking notes, pay cash at the door, and follow live delivery updates.</p>
+              <div class="ticket-price-row mono">
+                <span>Release <strong id="previewVersion">v1.2.0</strong></span>
+                <span>Code <strong id="previewCode">3</strong></span>
+              </div>
+            </div>
+
+            <div class="ticket-mini-list">
+              <div class="ticket-mini-row">
+                <span>Customer app</span>
+                <span class="mono" id="previewCustomerSize">15.5 MB</span>
+              </div>
+              <div class="ticket-mini-row">
+                <span>Kitchen Partner app</span>
+                <span class="mono" id="previewKitchenSize">13.9 MB</span>
+              </div>
+              <div class="ticket-mini-row">
+                <span>In-app updates</span>
+                <span class="mono">SHA-256 verified</span>
+              </div>
+            </div>
+
+            <div class="ticket-bottom-bar">
+              <span class="ticket-tab active">Home</span>
+              <span class="ticket-tab">Orders</span>
+              <span class="ticket-tab">Cart</span>
+              <span class="ticket-tab">Profile</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="downloads" aria-labelledby="downloadsHeading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="downloadsHeading" class="section-title">Choose your app</h2>
+          <p class="section-desc">Both apps are built and signed with the official Rubina Kitchen release key. Versions update automatically from the live release feed.</p>
+        </div>
+
+        <div class="download-grid">
+          <article class="app-card app-card-primary" data-app="customer">
+            <div class="app-card-head">
+              <div>
+                <h3 class="app-card-title">Customer app</h3>
+                <p class="app-card-package mono">com.rubinakitchen.customer</p>
+              </div>
+              <span class="version-tag mono" id="customerVersion">v1.2.0</span>
+            </div>
+            <p class="app-card-desc">For ordering daily home-cooked food, saving delivery addresses, adding special instructions, and tracking deliveries live on the map.</p>
+
+            <dl class="spec-list">
+              <div class="spec-row">
+                <dt>File size</dt>
+                <dd class="mono" id="customerSize">15.5 MB</dd>
+              </div>
+              <div class="spec-row">
+                <dt>Requires</dt>
+                <dd class="mono">Android 8.0 or newer</dd>
+              </div>
+              <div class="spec-row">
+                <dt>What's new</dt>
+                <dd id="customerNotes">New Monochrome Editorial UI (light &amp; dark mode), updated typography, and visual polish.</dd>
+              </div>
+            </dl>
+
+            <div class="checksum-box">
+              <div class="checksum-head">
+                <span class="checksum-label">SHA-256</span>
+                <button type="button" class="copy-btn" data-copy-target="customerSha">Copy</button>
+              </div>
+              <code class="checksum-value mono" id="customerSha">10026dc7c1635b3c32c57767155b1a56289dfaaad801f7b1bf69b29094df4784</code>
+            </div>
+
+            <div class="card-actions">
+              <a href="https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.2.0/RUBINA-KITCHEN-Customer.apk"
+                 class="btn btn-primary btn-full"
+                 id="customerDownloadBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                </svg>
+                <span>Download Customer APK</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="app-card" data-app="kitchen">
+            <div class="app-card-head">
+              <div>
+                <h3 class="app-card-title">Kitchen Partner app</h3>
+                <p class="app-card-package mono">com.rubinakitchen.kitchen</p>
+              </div>
+              <span class="version-tag mono" id="kitchenVersion">v1.2.0</span>
+            </div>
+            <p class="app-card-desc">For the Rubina Kitchen cook and delivery partner to accept orders, update live status, manage menu stock, and share delivery GPS.</p>
+
+            <dl class="spec-list">
+              <div class="spec-row">
+                <dt>File size</dt>
+                <dd class="mono" id="kitchenSize">13.9 MB</dd>
+              </div>
+              <div class="spec-row">
+                <dt>Requires</dt>
+                <dd class="mono">Android 8.0 or newer</dd>
+              </div>
+              <div class="spec-row">
+                <dt>What's new</dt>
+                <dd id="kitchenNotes">New Monochrome Editorial UI (light &amp; dark mode), updated typography, and visual polish.</dd>
+              </div>
+            </dl>
+
+            <div class="checksum-box">
+              <div class="checksum-head">
+                <span class="checksum-label">SHA-256</span>
+                <button type="button" class="copy-btn" data-copy-target="kitchenSha">Copy</button>
+              </div>
+              <code class="checksum-value mono" id="kitchenSha">dde3205a4f35cc68b11e7daaa017b3017168f769710eeb8b4e8fa6e2a41a9883</code>
+            </div>
+
+            <div class="card-actions">
+              <a href="https://github.com/98iam/RUBINA-KITCHEN/releases/download/v1.2.0/RUBINA-KITCHEN-Partner.apk"
+                 class="btn btn-secondary btn-full"
+                 id="kitchenDownloadBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                </svg>
+                <span>Download Partner APK</span>
+              </a>
+            </div>
+          </article>
+        </div>
+
+        <p class="live-note" id="feedNote" aria-live="polite">Checking latest release manifest...</p>
+      </div>
+    </section>
+
+    <section class="section" id="install" aria-labelledby="installHeading">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="installHeading" class="section-title">How to install</h2>
+          <p class="section-desc">Takes less than a minute on any Android phone.</p>
+        </div>
+
+        <ol class="steps-grid">
+          <li class="step-card">
+            <span class="step-num mono">01</span>
+            <h3 class="step-title">Download the APK</h3>
+            <p class="step-desc">Tap the download button above for the Customer app or the Kitchen Partner app. Your browser saves the signed APK file directly from GitHub Releases.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num mono">02</span>
+            <h3 class="step-title">Allow browser installs</h3>
+            <p class="step-desc">Open the downloaded file. If Android asks, turn on "Allow from this source" once for your browser, then go back to the installer prompt.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num mono">03</span>
+            <h3 class="step-title">Install and sign in</h3>
+            <p class="step-desc">Tap Install and open the app. Future versions show an in-app update dialog automatically and install in place without losing your login.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="help" aria-labelledby="helpHeading">
+      <div class="container help-container">
+        <div class="section-head">
+          <h2 id="helpHeading" class="section-title">Common questions</h2>
+        </div>
+
+        <div class="accordion">
+          <details open>
+            <summary>Why does Android say "App not installed" over an older version?</summary>
+            <div class="details-body">
+              <p>If your phone still has an early debug-signed test build installed, Android blocks installing the release-signed app on top of it. Uninstall the old app once, install the APK from this page, and sign back in. Your orders and saved addresses remain on the server, and every future update installs in place.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Why does Google Play Protect warn about unknown apps?</summary>
+            <div class="details-body">
+              <p>Rubina Kitchen is distributed directly to our neighborhood instead of through the Play Store. You can verify the downloaded file matches the SHA-256 checksum printed on each card above before installing.</p>
+            </div>
+          </details>
+          <details>
+            <summary>How do I get future updates?</summary>
+            <div class="details-body">
+              <p>You do not need to come back here for updates. When a new version is published, the app checks automatically on launch, downloads the new APK, verifies its SHA-256 hash, and opens the Android installer.</p>
+            </div>
+          </details>
+          <details>
+            <summary>Which app should family members and customers install?</summary>
+            <div class="details-body">
+              <p>Install the Customer app (<code>com.rubinakitchen.customer</code>). Only the kitchen cook and delivery partner need the Kitchen Partner app.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-brand">Rubina Kitchen · Ghar jaisa khana</p>
+      <div class="footer-links">
+        <a href="https://github.com/98iam/RUBINA-KITCHEN/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+        <a href="https://rubina-kitchen-api.rubina-kitchen-98iam.workers.dev/admin" target="_blank" rel="noopener noreferrer">Kitchen Admin</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="sr-only" id="copyStatus" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
